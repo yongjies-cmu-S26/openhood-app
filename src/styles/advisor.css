@@ -168,6 +168,8 @@
 
 .advisor-chat .chat-log { min-block-size: 240px; }
 .advisor-chat .oh-bubble { max-inline-size: min(560px, 84%); display: grid; gap: 4px; }
+.advisor-chat .voice { min-inline-size: 260px; }
+.advisor-chat .bubble-transcript { margin: 0; }
 .advisor-chat-link { color: var(--oh-blue-text); font-weight: 600; justify-self: start; }
 .oh-bubble--me .advisor-chat-link { color: var(--oh-blue-on-navy); }
 .advisor-chat-sent { display: inline-flex; align-items: center; gap: 4px; justify-self: end; font: 400 11px/1 var(--oh-font-mono); color: var(--oh-muted-on-navy); }

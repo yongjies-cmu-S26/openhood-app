@@ -11,6 +11,11 @@ export interface ChatMessage {
   read?: boolean;
   /** an advisor message can carry a link to the customer's inspection or estimate */
   link?: 'inspection' | 'estimate';
+  /** voice messages: `text` is the written version sent with the audio (may be empty) */
+  kind?: 'voice';
+  durationSec?: number;
+  /** a real recording (data: URL); a voice message without one is a prepared sample read aloud */
+  audioUrl?: string;
 }
 
 export type Chats = Record<string, ChatMessage[]>;

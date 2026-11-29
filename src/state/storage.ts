@@ -68,7 +68,10 @@ function isChats(value: unknown): value is Chats {
       && typeof message.id === 'string' && (message.from === 'customer' || message.from === 'advisor')
       && typeof message.text === 'string' && isTimestamp(message.at)
       && (message.read === undefined || typeof message.read === 'boolean')
-      && (message.link === undefined || message.link === 'inspection' || message.link === 'estimate'));
+      && (message.link === undefined || message.link === 'inspection' || message.link === 'estimate')
+      && (message.kind === undefined || message.kind === 'voice')
+      && (message.durationSec === undefined || (isSafeInteger(message.durationSec) && message.durationSec > 0))
+      && (message.audioUrl === undefined || (typeof message.audioUrl === 'string' && message.audioUrl.startsWith('data:audio/'))));
   });
 }
 

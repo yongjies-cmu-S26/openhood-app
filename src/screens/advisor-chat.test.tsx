@@ -47,3 +47,51 @@ test('email customers are messaged by email', async () => {
   await user.click(screen.getByRole('button', { name: 'I’ll text when it’s ready' }));
   expect(screen.getByText('Sent by email')).toBeVisible();
 });
+
+test('without a microphone, the advisor sends the prepared voice reply with its written version', async () => {
+  const user = userEvent.setup();
+  renderApp('/advisor/RO-1048/chat');
+  await user.click(screen.getByRole('button', { name: 'Record a voice message' }));
+  expect(screen.getByRole('alert')).toHaveTextContent('prepared voice reply was sent');
+  const log = within(screen.getByRole('log'));
+  expect(log.getByRole('button', { name: 'Play voice note' })).toBeVisible();
+  expect(log.getByText(/Your estimate is ready/)).toBeVisible();
+  expect(log.getByText('Sent by SMS')).toBeVisible();
+});
+
+test('the advisor records a voice reply and sends the typed text as its written version', async () => {
+  class FakeRecorder {
+    state = 'inactive';
+    mimeType = 'audio/webm';
+    ondataavailable: ((e: { data: Blob }) => void) | null = null;
+    onstop: (() => void) | null = null;
+    start() { this.state = 'recording'; }
+    stop() {
+      this.state = 'inactive';
+      this.ondataavailable?.({ data: new Blob(['sound'], { type: 'audio/webm' }) });
+      this.onstop?.();
+    }
+  }
+  vi.stubGlobal('MediaRecorder', FakeRecorder);
+  Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: async () => ({ getTracks: () => [{ stop() {} }] }) } });
+  try {
+    const user = userEvent.setup();
+    const app = renderApp('/advisor/RO-1048/chat');
+    await user.type(screen.getByRole('textbox', { name: 'Message to Priya' }), 'The estimate is in your texts.');
+    await user.click(screen.getByRole('button', { name: 'Record a voice message' }));
+    expect(screen.getByText(/Recording 0:00/)).toBeVisible();
+    expect(screen.getByText(/Written version sent with it: “The estimate is in your texts\.”/)).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Send voice message' }));
+    const log = within(screen.getByRole('log'));
+    expect(await log.findByText('“The estimate is in your texts.”')).toBeVisible();
+    expect(log.getByRole('button', { name: 'Play voice note' })).toBeVisible();
+    expect(screen.getByRole('textbox', { name: 'Message to Priya' })).toHaveValue('');
+
+    app.unmount();
+    renderApp('/advisor/RO-1048/chat');
+    expect(screen.getByText('“The estimate is in your texts.”')).toBeVisible();
+  } finally {
+    vi.unstubAllGlobals();
+    Reflect.deleteProperty(navigator, 'mediaDevices');
+  }
+});

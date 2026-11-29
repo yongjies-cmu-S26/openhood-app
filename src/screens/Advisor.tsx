@@ -14,6 +14,9 @@ import { formatMoney } from '../data/money';
 import { VISIT } from '../data/visit';
 import { useVisit } from '../state/VisitContext';
 import { unreadCount, type ChatMessage } from '../state/chat';
+import { RecordingBar } from '../components/RecordingBar';
+import { VoiceNote } from '../components/VoiceNote';
+import { useVoiceRecorder } from '../hooks/useVoiceRecorder';
 import { visitDecisionRecord, type AdvisorNotification, type DecisionRecord, type VisitProgress } from '../state/workflow';
 import type { Decision } from '../data/types';
 
@@ -181,7 +184,16 @@ function ChatBubble({ message, visit }: { message: ChatMessage; visit: AdvisorVi
   return (
     <div className={'oh-bubble ' + (mine ? 'oh-bubble--me' : 'oh-bubble--them')}>
       <span className="oh-bubble__who">{mine ? 'You' : visit.customer} · <Timestamp at={message.at} /></span>
-      <span className="bubble-text">{message.text}</span>
+      {message.kind === 'voice' ? (
+        <>
+          <VoiceNote durationSec={message.durationSec ?? 6} audioUrl={message.audioUrl} speakText={message.audioUrl ? undefined : message.text} />
+          {message.text
+            ? <span className="bubble-text bubble-transcript">“{message.text}”</span>
+            : <span className="advisor-chat-sent">Voice message · no written version</span>}
+        </>
+      ) : (
+        <span className="bubble-text">{message.text}</span>
+      )}
       {message.link && (
         <Link className="advisor-chat-link" to={message.link === 'estimate' ? links.estimate : links.inspection}>
           {message.link === 'estimate' ? 'Open estimate' : 'Open inspection'}
@@ -196,7 +208,15 @@ function VisitChat({ visit, progress }: { visit: AdvisorVisit; progress: VisitPr
   const { state, dispatch } = useVisit();
   const showToast = useToast();
   const [draft, setDraft] = useState('');
+  const [micNote, setMicNote] = useState<string | null>(null);
   const messages = state.chats[visit.id] ?? [];
+  const voice = useVoiceRecorder(
+    ({ audioUrl, durationSec }) => {
+      sendVoice({ audioUrl, durationSec, text: draft.trim() });
+      setDraft('');
+    },
+    () => setMicNote('That recording couldn’t be saved. Please try again.'),
+  );
   const unread = unreadCount(messages);
   const first = visit.customer.split(' ')[0];
   const total = visit.findings.reduce((amount, finding) => amount + finding.cost, 0);
@@ -211,6 +231,24 @@ function VisitChat({ visit, progress }: { visit: AdvisorVisit; progress: VisitPr
     const at = Date.now();
     dispatch({ type: 'send-advisor-message', visitId: visit.id, message: { id: 'a-' + at + '-' + messages.length, from: 'advisor', text: clean, at, link } });
     showToast('Message sent to ' + first + ' by ' + (visit.channel === 'SMS' ? 'SMS' : 'email'));
+  }
+
+  function sendVoice(voiceMessage: { text: string; durationSec: number; audioUrl?: string }) {
+    const at = Date.now();
+    dispatch({ type: 'send-advisor-message', visitId: visit.id, message: { id: 'a-' + at + '-' + messages.length, from: 'advisor', kind: 'voice', at, ...voiceMessage } });
+    showToast('Voice message sent to ' + first + ' by ' + (visit.channel === 'SMS' ? 'SMS' : 'email'));
+  }
+
+  async function startRecording() {
+    setMicNote(null);
+    const result = await voice.start();
+    if (result === 'unsupported') {
+      // No microphone here: send the prepared voice reply (read aloud, with its written version).
+      sendVoice({ text: `Hi ${first}, it’s ${VISIT.advisor} from the shop. Your estimate is ready. Each repair has photos and a price, and you can approve or decline them one by one.`, durationSec: 9 });
+      setMicNote('Recording isn’t available in this browser, so the prepared voice reply was sent.');
+    } else if (result === 'blocked') {
+      setMicNote('Microphone access was blocked. Allow the microphone for this site to record, or type your reply.');
+    }
   }
 
   function onSubmit(e: FormEvent) {
@@ -259,13 +297,26 @@ function VisitChat({ visit, progress }: { visit: AdvisorVisit; progress: VisitPr
               </button>
             ))}
           </div>
-          <form className="composer" onSubmit={onSubmit}>
-            <input aria-label={'Message to ' + first} placeholder={'Write to ' + first + '…'} value={draft} onChange={(e) => setDraft(e.target.value)} />
-            <button type="submit" className="oh-btn oh-btn--primary oh-btn--icon" aria-label="Send message" disabled={!draft.trim()}>
-              <Icon name="send" size={18} />
-            </button>
-          </form>
-          <p className="oh-caption">Simulated {visit.channel} · No message leaves this device</p>
+          {voice.recordingSec !== null ? (
+            <RecordingBar sec={voice.recordingSec} onCancel={() => voice.stop(false)} onSend={() => voice.stop(true)} sendLabel="Send voice message" />
+          ) : (
+            <form className="composer" onSubmit={onSubmit}>
+              <input aria-label={'Message to ' + first} placeholder={'Write to ' + first + '…'} value={draft} onChange={(e) => setDraft(e.target.value)} />
+              <button type="button" className="oh-btn oh-btn--secondary oh-btn--icon" aria-label="Record a voice message" onClick={startRecording}>
+                <Icon name="mic" size={18} />
+              </button>
+              <button type="submit" className="oh-btn oh-btn--primary oh-btn--icon" aria-label="Send message" disabled={!draft.trim()}>
+                <Icon name="send" size={18} />
+              </button>
+            </form>
+          )}
+          {micNote && <p className="oh-small" role="alert">{micNote}</p>}
+          <p className="oh-caption">
+            {voice.recordingSec !== null
+              ? (draft.trim() ? `Written version sent with it: “${draft.trim()}” · ` : 'Tip: type a written version before recording so the customer can read it too · ')
+              : 'Type first, then record, to send a written version with a voice message · '}
+            Simulated {visit.channel} · No message leaves this device
+          </p>
         </section>
       </div>
     </>
