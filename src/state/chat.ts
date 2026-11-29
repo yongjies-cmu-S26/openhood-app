@@ -1,4 +1,5 @@
-import { ADVISOR_VISITS } from '../data/advisorVisits';
+import { ADVISOR_VISITS, type AdvisorVisit } from '../data/advisorVisits';
+import { formatWhole } from '../data/money';
 import { VISIT } from '../data/visit';
 
 /** One message in the advisor's text thread with a customer (sent by SMS or email). */
@@ -9,8 +10,10 @@ export interface ChatMessage {
   at: number;
   /** customer messages only: whether the advisor has opened the conversation since it arrived */
   read?: boolean;
-  /** an advisor message can carry a link to the customer's inspection or estimate */
-  link?: 'inspection' | 'estimate';
+  /** an advisor message can carry a link to the customer's inspection or estimate, or both ('update') */
+  link?: 'inspection' | 'estimate' | 'update';
+  /** customer messages: a reply the advisor can start from (pre-filled in the message box) */
+  suggestedReply?: string;
   /** voice messages: `text` is the written version sent with the audio (may be empty) */
   kind?: 'voice';
   durationSec?: number;
@@ -22,12 +25,42 @@ export type Chats = Record<string, ChatMessage[]>;
 
 const MIN = 60_000;
 
-/** Sample conversations. Priya asks for the estimate before deciding (usability task 11). */
+function joinTitles(titles: string[]): string {
+  return titles.length <= 1 ? titles.join('') : titles.slice(0, -1).join(', ') + ' and ' + titles[titles.length - 1];
+}
+
+/** The inspection-ready text the advisor sends (frame 16), e.g. “…The front brake pads need attention, and the rear tire tread should be planned soon.” */
+export function updateMessageText(visit: AdvisorVisit): string {
+  const first = visit.customer.split(' ')[0];
+  const lower = (titles: string[]) => joinTitles(titles.map((title) => title.toLowerCase()));
+  const attention = visit.findings.filter((finding) => finding.status === 'attention').map((finding) => finding.title);
+  const soon = visit.findings.filter((finding) => finding.status === 'soon').map((finding) => finding.title);
+  const parts = [
+    attention.length ? `the ${lower(attention)} ${attention.length === 1 && !attention[0].endsWith('s') ? 'needs' : 'need'} attention` : '',
+    soon.length ? `the ${lower(soon)} should be planned soon` : '',
+  ].filter(Boolean).join(', and ');
+  const summary = parts ? ' ' + parts.charAt(0).toUpperCase() + parts.slice(1) + '.' : '';
+  return `Hi ${first}, your inspection is ready.${summary} Open the links to see the findings, explanations and repair options.`;
+}
+
+/** Messages added when the advisor sends a visit's update: the update itself and, for Priya, her reply (usability task 11). */
+export function messagesForSentUpdate(visit: AdvisorVisit, sentAt: number, existing: ChatMessage[] = []): ChatMessage[] {
+  const messages: ChatMessage[] = [{ id: 'u-' + visit.id + '-' + sentAt, from: 'advisor', text: updateMessageText(visit), at: sentAt, link: 'update' }];
+  // Priya replies to her first update only; a resent update doesn't repeat her question.
+  if (visit.id === VISIT.ro && !existing.some((message) => message.from === 'customer')) {
+    const total = visit.findings.reduce((sum, finding) => sum + finding.cost, 0);
+    messages.push({
+      id: 'r-' + visit.id + '-' + sentAt, from: 'customer', at: sentAt + 1000, read: false,
+      text: 'Thanks, Alex. Could you send me the estimate before I decide?',
+      suggestedReply: `Of course. You can review the ${formatWhole(total)} estimate in your inspection link before deciding.`,
+    });
+  }
+  return messages;
+}
+
+/** Sample conversations for visits already in progress. Priya's conversation starts when her update is sent. */
 export function createChats(now: number): Chats {
   const chats: Chats = Object.fromEntries(ADVISOR_VISITS.map((visit) => [visit.id, []]));
-  chats[VISIT.ro] = [
-    { id: 'c-1048-1', from: 'customer', text: 'Hi Alex, could you send me the estimate before I decide? I’m at work and can’t call right now.', at: now - 6 * MIN, read: false },
-  ];
   chats['RO-1050'] = [
     { id: 'c-1050-1', from: 'customer', text: 'Is it safe to wait until next week for the rear brakes?', at: now - 14 * MIN, read: false },
   ];

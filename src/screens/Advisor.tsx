@@ -6,14 +6,14 @@ import { EvidenceDiagram } from '../components/EvidenceDiagram';
 import { Icon } from '../components/Icon';
 import { Notice } from '../components/Notice';
 import { OpenHoodLogo } from '../components/OpenHoodLogo';
-import { StatusChip } from '../components/StatusChip';
+import { STATUS_LABEL, StatusChip } from '../components/StatusChip';
 import { useToast } from '../components/Toast';
 import { ADVISOR_VISITS, getAdvisorVisit, inspectionUpdateLinks, STATUS_LABELS, VISIT_STATUSES, type AdvisorVisit } from '../data/advisorVisits';
 import { FINDINGS } from '../data/findings';
 import { formatMoney } from '../data/money';
 import { VISIT } from '../data/visit';
 import { useVisit } from '../state/VisitContext';
-import { unreadCount, type ChatMessage } from '../state/chat';
+import { unreadCount, updateMessageText, type ChatMessage } from '../state/chat';
 import { RecordingBar } from '../components/RecordingBar';
 import { VoiceNote } from '../components/VoiceNote';
 import { useVoiceRecorder } from '../hooks/useVoiceRecorder';
@@ -162,6 +162,36 @@ function AdvisorBreadcrumbs({ current, visitId }: { current: string; visitId?: s
   );
 }
 
+function initials(name: string): string {
+  return name.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase();
+}
+
+/** “8 active visits · 2 updates to send · Mon, Nov 9 · 11:30 AM”, top right on advisor pages (frames 16, 17, 16b). */
+function DeskMeta() {
+  const { state } = useVisit();
+  const pending = ADVISOR_VISITS.filter(({ id }) => state.workflow.visits[id].status === 'needs-update').length;
+  const now = new Date();
+  return (
+    <p className="advisor-desk-meta oh-caption">
+      <span>{ADVISOR_VISITS.length} active visits</span>
+      <Link className="advisor-desk-meta__link" to="/advisor">{pending} {pending === 1 ? 'update' : 'updates'} to send</Link>
+      <span>{now.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })} · {now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>
+    </p>
+  );
+}
+
+function PageHeading({ title, subtitle }: { title: string; subtitle: string }) {
+  return (
+    <div className="advisor-heading advisor-page-heading">
+      <div className="page-head">
+        <h1 className="oh-h1">{title}</h1>
+        <p className="oh-small">{subtitle}</p>
+      </div>
+      <DeskMeta />
+    </div>
+  );
+}
+
 function ChatButton({ visit, unread }: { visit: AdvisorVisit; unread: number }) {
   const first = visit.customer.split(' ')[0];
   return (
@@ -169,6 +199,73 @@ function ChatButton({ visit, unread }: { visit: AdvisorVisit; unread: number }) 
       <Icon name="chat" size={18} /> Chat with customer
       {unread > 0 && <span className="oh-count" aria-hidden="true">{unread}</span>}
     </Button>
+  );
+}
+
+/** Right-hand “Customer and visit context” card, with the chat entry point (frames 16, 17, 16b). */
+function VisitContext({ visit, progress, showChat }: { visit: AdvisorVisit; progress: VisitProgress; showChat: boolean }) {
+  const { state } = useVisit();
+  const count = visit.findings.length;
+  return (
+    <section className="oh-panel stack" aria-label="Customer and visit context">
+      <h2 className="oh-h3">Customer and visit context</h2>
+      <div className="advisor-context">
+        <span className="advisor-avatar" aria-hidden="true">{initials(visit.customer)}</span>
+        <div className="advisor-context__who">
+          <span className="oh-h3">{visit.customer}</span>
+          <span className="oh-small">{visit.vehicle}</span>
+          <span className="oh-small">{visit.bay} · Preferred {visit.channel}</span>
+        </div>
+        {showChat && <ChatButton visit={visit} unread={unreadCount(state.chats[visit.id])} />}
+      </div>
+      <p className="oh-small advisor-context__visit">
+        <span className="advisor-context__ro">Visit {visit.id}</span>
+        <StatusChip tone={progress.status === 'repair' || progress.status === 'pickup' ? 'ok' : 'info'} label={STATUS_LABELS[progress.status]} />
+        <span>{count} {count === 1 ? 'finding' : 'findings'}</span>
+      </p>
+    </section>
+  );
+}
+
+/** Left-hand visit summary card (frames 16 and 16b). */
+function VisitSummaryCard({ visit, progress }: { visit: AdvisorVisit; progress: VisitProgress }) {
+  return (
+    <section className="oh-panel stack advisor-visit-summary" aria-label="Visit summary">
+      <h2 className="oh-h3">{visit.customer} · {visit.vehicle}</h2>
+      <p className="oh-small">Visit {visit.id} · {visit.bay} · {STATUS_LABELS[progress.status]}</p>
+      <p className="oh-small advisor-channel">Preferred channel · {visit.channel}</p>
+    </section>
+  );
+}
+
+function InspectionSummary({ visit, progress, record, compact }: { visit: AdvisorVisit; progress: VisitProgress; record: DecisionRecord | null; compact?: boolean }) {
+  const total = visit.findings.reduce((amount, finding) => amount + finding.cost, 0);
+  return (
+    <section className="oh-panel stack" aria-label="Inspection summary">
+      <h2 className="oh-h3">Inspection summary</h2>
+      <AdvisorFindings findings={visit.findings} status={progress.status} showNotes={!compact} decisions={decisionsByTitle(record)} />
+      <div className="oh-total">
+        <span className="oh-h3">{compact ? 'Total' : 'Estimate total'}</span>
+        <span className="oh-price">{formatMoney(total)}</span>
+      </div>
+    </section>
+  );
+}
+
+function linkUrl(visitId: string, kind: 'inspection' | 'estimate') {
+  return 'openhood.app/visit/' + visitId.replace(/^RO-/, '') + '/' + kind;
+}
+
+/** The customer's inspection and estimate links, as they appear in the sent message. */
+function MessageLinks({ visit }: { visit: AdvisorVisit }) {
+  const links = inspectionUpdateLinks(visit.id);
+  return (
+    <dl className="advisor-message-links">
+      <dt>Inspection link</dt>
+      <dd><Link className="oh-plain-link" to={links.inspection} aria-label={'Open ' + visit.customer.split(' ')[0] + '’s inspection'}>{linkUrl(visit.id, 'inspection')}</Link></dd>
+      <dt>Estimate link</dt>
+      <dd><Link className="oh-plain-link" to={links.estimate} aria-label={'Open ' + visit.customer.split(' ')[0] + '’s estimate'}>{linkUrl(visit.id, 'estimate')}</Link></dd>
+    </dl>
   );
 }
 
@@ -181,9 +278,10 @@ const QUICK_REPLIES: { label: string; text: (first: string) => string; link?: Ch
 function ChatBubble({ message, visit }: { message: ChatMessage; visit: AdvisorVisit }) {
   const mine = message.from === 'advisor';
   const links = inspectionUpdateLinks(visit.id);
+  const who = mine ? VISIT.advisor + ' · Service advisor' : visit.customer + ' · Customer';
   return (
     <div className={'oh-bubble ' + (mine ? 'oh-bubble--me' : 'oh-bubble--them')}>
-      <span className="oh-bubble__who">{mine ? 'You' : visit.customer} · <Timestamp at={message.at} /></span>
+      <span className="oh-bubble__who">{who} · <Timestamp at={message.at} /></span>
       {message.kind === 'voice' ? (
         <>
           <VoiceNote durationSec={message.durationSec ?? 6} audioUrl={message.audioUrl} speakText={message.audioUrl ? undefined : message.text} />
@@ -194,11 +292,8 @@ function ChatBubble({ message, visit }: { message: ChatMessage; visit: AdvisorVi
       ) : (
         <span className="bubble-text">{message.text}</span>
       )}
-      {message.link && (
-        <Link className="advisor-chat-link" to={message.link === 'estimate' ? links.estimate : links.inspection}>
-          {message.link === 'estimate' ? 'Open estimate' : 'Open inspection'}
-        </Link>
-      )}
+      {(message.link === 'inspection' || message.link === 'update') && <Link className="advisor-chat-link" to={links.inspection}>Open inspection</Link>}
+      {(message.link === 'estimate' || message.link === 'update') && <Link className="advisor-chat-link" to={links.estimate}>Open estimate</Link>}
       {mine && <span className="advisor-chat-sent"><Icon name="check" size={14} /> Sent by {visit.channel === 'SMS' ? 'SMS' : 'email'}</span>}
     </div>
   );
@@ -207,9 +302,11 @@ function ChatBubble({ message, visit }: { message: ChatMessage; visit: AdvisorVi
 function VisitChat({ visit, progress }: { visit: AdvisorVisit; progress: VisitProgress }) {
   const { state, dispatch } = useVisit();
   const showToast = useToast();
-  const [draft, setDraft] = useState('');
-  const [micNote, setMicNote] = useState<string | null>(null);
   const messages = state.chats[visit.id] ?? [];
+  const last = messages[messages.length - 1];
+  // Start from the customer's suggested reply when their message is the latest one (frame 16b).
+  const [draft, setDraft] = useState(last?.from === 'customer' ? last.suggestedReply ?? '' : '');
+  const [micNote, setMicNote] = useState<string | null>(null);
   const voice = useVoiceRecorder(
     ({ audioUrl, durationSec }) => {
       sendVoice({ audioUrl, durationSec, text: draft.trim() });
@@ -219,7 +316,6 @@ function VisitChat({ visit, progress }: { visit: AdvisorVisit; progress: VisitPr
   );
   const unread = unreadCount(messages);
   const first = visit.customer.split(' ')[0];
-  const total = visit.findings.reduce((amount, finding) => amount + finding.cost, 0);
 
   useEffect(() => {
     if (unread > 0) dispatch({ type: 'read-customer-messages', visitId: visit.id });
@@ -260,64 +356,60 @@ function VisitChat({ visit, progress }: { visit: AdvisorVisit; progress: VisitPr
   return (
     <>
       <AdvisorBreadcrumbs visitId={visit.id} current={'Chat with ' + first} />
-      <div className="page-head">
-        <h1 className="oh-h1">Chat with {first}</h1>
-        <p className="oh-small">{visit.customer} · {visit.vehicle} · Replies go to {first} by {visit.channel === 'SMS' ? 'SMS' : 'email'}</p>
-      </div>
+      <PageHeading title="Chat with customer" subtitle={visit.customer + ' · Visit ' + visit.id + ' · Simulated conversation'} />
       <div className="advisor-detail-grid">
         <div className="stack">
-          <section className="oh-panel stack" aria-label="Customer and visit context">
-            <h2 className="oh-h3">Customer and visit context</h2>
-            <div className="oh-cluster">
-              <span className="oh-tag oh-tag--outline">{visit.id}</span>
-              <span className="oh-tag oh-tag--outline">{visit.bay}</span>
+          <VisitSummaryCard visit={visit} progress={progress} />
+          <InspectionSummary visit={visit} progress={progress} record={visitDecisionRecord(state.workflow, visit.id)} compact />
+          <Button variant="secondary" block to={'/advisor/' + visit.id}>Back to customer update</Button>
+        </div>
+        <div className="stack">
+          <VisitContext visit={visit} progress={progress} showChat={false} />
+          <section className="oh-panel stack advisor-chat" aria-label={'Conversation with ' + visit.customer}>
+            <h2 className="oh-h3">Conversation with {first}</h2>
+            <div className="chat-log" role="log" aria-live="polite">
+              {messages.length === 0 ? (
+                <p className="oh-small">
+                  {progress.status === 'needs-update'
+                    ? `No messages yet. ${first}’s update hasn’t been sent; you can send it from the customer update, or write below.`
+                    : 'No messages yet. Start the conversation below.'}
+                </p>
+              ) : (
+                <>
+                  <p className="advisor-chat-day oh-caption">Today · Visit {visit.id}</p>
+                  {messages.map((message) => <ChatBubble key={message.id} message={message} visit={visit} />)}
+                </>
+              )}
             </div>
-            <p className="oh-small">Preferred channel · {visit.channel}</p>
-            <StatusChip tone={progress.status === 'repair' || progress.status === 'pickup' ? 'ok' : 'info'} label={STATUS_LABELS[progress.status]} />
-          </section>
-          <section className="oh-panel stack" aria-label="Estimate">
-            <h2 className="oh-h3">Estimate</h2>
-            <AdvisorFindings findings={visit.findings} status={progress.status} />
-            <div className="oh-total">
-              <span className="oh-h3">Estimate total</span>
-              <span className="oh-price">{formatMoney(total)}</span>
+            <div className="oh-cluster" aria-label="Prepared replies">
+              {QUICK_REPLIES.map((reply) => (
+                <button key={reply.label} type="button" className="oh-chip" onClick={() => send(reply.text(first), reply.link)}>
+                  {reply.label}
+                </button>
+              ))}
             </div>
+            {voice.recordingSec !== null ? (
+              <RecordingBar sec={voice.recordingSec} onCancel={() => voice.stop(false)} onSend={() => voice.stop(true)} sendLabel="Send voice message" />
+            ) : (
+              <form className="composer" onSubmit={onSubmit}>
+                <input aria-label={'Message to ' + first} placeholder={'Write to ' + first + '…'} value={draft} onChange={(e) => setDraft(e.target.value)} />
+                <button type="button" className="oh-btn oh-btn--secondary oh-btn--icon" aria-label="Record a voice message" onClick={startRecording}>
+                  <Icon name="mic" size={18} />
+                </button>
+                <button type="submit" className="oh-btn oh-btn--primary oh-btn--icon" aria-label="Send message" disabled={!draft.trim()}>
+                  <Icon name="send" size={18} />
+                </button>
+              </form>
+            )}
+            {micNote && <p className="oh-small" role="alert">{micNote}</p>}
+            <p className="oh-caption">
+              {voice.recordingSec !== null
+                ? (draft.trim() ? `Written version sent with it: “${draft.trim()}” · ` : 'Tip: type a written version before recording so the customer can read it too · ')
+                : 'Type first, then record, to send a written version with a voice message · '}
+              Simulated {visit.channel} · No message leaves this device
+            </p>
           </section>
         </div>
-        <section className="oh-panel stack advisor-chat" aria-label={'Conversation with ' + visit.customer}>
-          <div className="chat-log" role="log" aria-live="polite">
-            {messages.length === 0
-              ? <p className="oh-small">No messages yet. Start the conversation below.</p>
-              : messages.map((message) => <ChatBubble key={message.id} message={message} visit={visit} />)}
-          </div>
-          <div className="oh-cluster" aria-label="Prepared replies">
-            {QUICK_REPLIES.map((reply) => (
-              <button key={reply.label} type="button" className="oh-chip" onClick={() => send(reply.text(first), reply.link)}>
-                {reply.label}
-              </button>
-            ))}
-          </div>
-          {voice.recordingSec !== null ? (
-            <RecordingBar sec={voice.recordingSec} onCancel={() => voice.stop(false)} onSend={() => voice.stop(true)} sendLabel="Send voice message" />
-          ) : (
-            <form className="composer" onSubmit={onSubmit}>
-              <input aria-label={'Message to ' + first} placeholder={'Write to ' + first + '…'} value={draft} onChange={(e) => setDraft(e.target.value)} />
-              <button type="button" className="oh-btn oh-btn--secondary oh-btn--icon" aria-label="Record a voice message" onClick={startRecording}>
-                <Icon name="mic" size={18} />
-              </button>
-              <button type="submit" className="oh-btn oh-btn--primary oh-btn--icon" aria-label="Send message" disabled={!draft.trim()}>
-                <Icon name="send" size={18} />
-              </button>
-            </form>
-          )}
-          {micNote && <p className="oh-small" role="alert">{micNote}</p>}
-          <p className="oh-caption">
-            {voice.recordingSec !== null
-              ? (draft.trim() ? `Written version sent with it: “${draft.trim()}” · ` : 'Tip: type a written version before recording so the customer can read it too · ')
-              : 'Type first, then record, to send a written version with a voice message · '}
-            Simulated {visit.channel} · No message leaves this device
-          </p>
-        </section>
       </div>
     </>
   );
@@ -326,61 +418,73 @@ function VisitChat({ visit, progress }: { visit: AdvisorVisit; progress: VisitPr
 function VisitDetails({ visit, progress }: { visit: AdvisorVisit; progress: VisitProgress }) {
   const { state, dispatch } = useVisit();
   const record = visitDecisionRecord(state.workflow, visit.id);
-  const links = progress.update?.links ?? inspectionUpdateLinks(visit.id);
-  const total = visit.findings.reduce((amount, finding) => amount + finding.cost, 0);
+  const first = visit.customer.split(' ')[0];
   const maySend = progress.status === 'needs-update';
+  const sent = !maySend && progress.update;
+  const message = updateMessageText(visit);
 
   function sendUpdate() {
     dispatch({ type: 'send-inspection-update', id: visit.id, at: Date.now() });
   }
 
+  const title = maySend ? 'Send customer update' : sent ? 'Customer update sent' : 'Visit details';
+  const subtitle = maySend
+    ? `Draft the message ${first} will see before sending.`
+    : sent ? 'Delivery and approval are separate statuses.' : visit.customer + ' · ' + visit.vehicle;
+
   return (
     <>
       <AdvisorBreadcrumbs current={visit.id} />
-      <div className="advisor-heading">
-        <div className="page-head">
-          <h1 className="oh-h1">{maySend ? 'Send customer update' : 'Visit details'}</h1>
-          <p className="oh-small">{visit.customer} · {visit.vehicle}</p>
-        </div>
-        <ChatButton visit={visit} unread={unreadCount(state.chats[visit.id])} />
-      </div>
+      <PageHeading title={title} subtitle={subtitle} />
       <div className="advisor-detail-grid">
         <div className="stack">
-          <section className="oh-panel stack" aria-label="Customer and visit context">
-            <h2 className="oh-h3">Customer and visit context</h2>
-            <div className="oh-cluster">
-              <span className="oh-tag oh-tag--outline">{visit.id}</span>
-              <span className="oh-tag oh-tag--outline">{visit.bay}</span>
-            </div>
-            <p className="oh-small">Preferred channel · {visit.channel}</p>
-            <StatusChip tone={progress.status === 'repair' || progress.status === 'pickup' ? 'ok' : 'info'} label={STATUS_LABELS[progress.status]} />
-          </section>
-          <section className="oh-panel stack" aria-label="Customer message preview">
-            <h2 className="oh-h3">Inspection ready</h2>
-            <p className="oh-small">Hi {visit.customer.split(' ')[0]}, your inspection is ready. Open the links to see the findings and review your estimate.</p>
-            <Link className="oh-plain-link" to={links.inspection}>Open customer inspection</Link>
-            <Link className="oh-plain-link" to={links.estimate}>Open customer estimate</Link>
-            <p className="oh-caption">Simulated {visit.channel} · No message leaves this device</p>
-            {maySend && <Button block onClick={sendUpdate}>Send update to {visit.customer.split(' ')[0]}</Button>}
-          </section>
-          {progress.update && (
-            <Notice title={progress.update.channel + ' update delivered · Demo'}>
-              <p className="oh-small">Sent at <Timestamp at={progress.update.sentAt} />.</p>
-              <p className="oh-small">Approval status · {STATUS_LABELS[progress.status]}</p>
-              <p className="oh-small">Delivered doesn’t mean approved. {visit.customer.split(' ')[0]} can reply with questions in the chat.</p>
-            </Notice>
+          {maySend && (
+            <>
+              <VisitSummaryCard visit={visit} progress={progress} />
+              <section className="oh-panel stack" aria-label="Customer message preview">
+                <h2 className="oh-h3">Inspection ready</h2>
+                <p className="oh-small">{visit.findings.length} {visit.findings.length === 1 ? 'finding' : 'findings'} attached</p>
+                <ol className="advisor-attached oh-small">
+                  {visit.findings.map((finding) => (
+                    <li key={finding.title}>{finding.title} — {STATUS_LABEL[finding.status].toLowerCase()}</li>
+                  ))}
+                </ol>
+                <p className="oh-small advisor-quote">“{message}”</p>
+                <p className="oh-caption">Includes inspection link and estimate · Simulated {visit.channel}</p>
+                <Button block onClick={sendUpdate}>Send update to {first}</Button>
+                <Link className="oh-plain-link advisor-preview-link" to={inspectionUpdateLinks(visit.id).inspection}>Preview customer inspection</Link>
+              </section>
+            </>
           )}
+          {progress.update && (
+            <>
+              <section className="oh-panel stack advisor-delivered" aria-label="Delivery">
+                <h2 className="oh-h3 advisor-delivered__title"><Icon name="check" size={18} /> {progress.update.channel} update delivered</h2>
+                <p className="oh-small">{visit.customer} · Visit {visit.id} · Sent at <Timestamp at={progress.update.sentAt} /></p>
+                <p className="oh-small advisor-delivered__status">Approval status · {STATUS_LABELS[progress.status]}</p>
+                <p className="oh-caption">Demo confirmation · No message leaves this device</p>
+              </section>
+              <section className="oh-panel stack" aria-label="Message summary">
+                <h2 className="oh-h3">Message summary</h2>
+                <p className="oh-small">{message}</p>
+                <MessageLinks visit={visit} />
+              </section>
+              {progress.status === 'waiting' && (
+                <section className="oh-panel stack" aria-label="Next action">
+                  <h2 className="oh-h3">Next action</h2>
+                  <p className="oh-small">Wait for {first} to review the findings and respond with approval or questions. Delivered doesn’t mean approved.</p>
+                  <Button variant="secondary" block to="/advisor">Back to dashboard</Button>
+                  <Button block to={'/advisor/' + visit.id + '/chat'}>Open conversation with {first}</Button>
+                </section>
+              )}
+            </>
+          )}
+          {!maySend && !progress.update && <VisitSummaryCard visit={visit} progress={progress} />}
           {record && <CustomerDecisions record={record} customer={visit.customer} />}
         </div>
         <div className="stack">
-          <section className="oh-panel stack" aria-label="Inspection summary">
-            <h2 className="oh-h3">Inspection summary</h2>
-            <AdvisorFindings findings={visit.findings} status={progress.status} showNotes decisions={decisionsByTitle(record)} />
-            <div className="oh-total">
-              <span className="oh-h3">Estimate total</span>
-              <span className="oh-price">{formatMoney(total)}</span>
-            </div>
-          </section>
+          <VisitContext visit={visit} progress={progress} showChat />
+          <InspectionSummary visit={visit} progress={progress} record={record} />
           {visit.id === VISIT.ro && (
             <section className="oh-panel stack" aria-label="Inspection evidence">
               <h2 className="oh-h3">Evidence</h2>

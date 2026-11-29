@@ -28,11 +28,13 @@ test('sending an inspection update records delivery and moves the visit after re
   expect(screen.getByText('Alex · Service advisor')).toBeVisible();
   expect(screen.getByText('Preferred channel · Email')).toBeVisible();
   await user.click(screen.getByRole('button', { name: 'Send update to Marcus' }));
-  expect(screen.getByText('Email update delivered · Demo')).toBeVisible();
+  expect(screen.getByRole('heading', { name: 'Customer update sent' })).toBeVisible();
+  expect(screen.getByRole('heading', { name: 'Email update delivered' })).toBeVisible();
+  expect(screen.getByRole('region', { name: 'Next action' })).toBeVisible();
   expect(screen.getByText(/Sent at/)).toBeVisible();
   expect(screen.getByText('Approval status · Waiting for approval')).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Send update to Marcus' })).not.toBeInTheDocument();
-  await user.click(screen.getByRole('link', { name: 'Open customer estimate' }));
+  await user.click(screen.getByRole('link', { name: 'Open Marcus’s estimate' }));
   expect(screen.getByRole('heading', { name: 'Repair estimate' })).toBeVisible();
   expect(screen.getByText(/Marcus Chen · 2020 Toyota RAV4/)).toBeVisible();
   expect(screen.getByText('$240.00')).toBeVisible();
@@ -47,8 +49,8 @@ test('confirmed customer decisions move the visit and create a persistent adviso
   const user = userEvent.setup();
   const app = renderApp('/advisor/RO-1048');
   await user.click(screen.getByRole('button', { name: 'Send update to Priya' }));
-  expect(screen.getByText('SMS update delivered · Demo')).toBeVisible();
-  await user.click(screen.getByRole('link', { name: 'Open customer estimate' }));
+  expect(screen.getByRole('heading', { name: 'SMS update delivered' })).toBeVisible();
+  await user.click(screen.getByRole('link', { name: 'Open Priya’s estimate' }));
   const brakes = screen.getByRole('heading', { name: 'Front brake pads' }).closest('article')!;
   await user.click(within(brakes).getByRole('link', { name: 'Review & decide' }));
   await user.click(screen.getByRole('button', { name: 'Approve repair · $260' }));
@@ -98,7 +100,7 @@ test('a waiting visit with no approved repairs returns to needs update', async (
   const user = userEvent.setup();
   renderApp('/advisor/RO-1048');
   await user.click(screen.getByRole('button', { name: 'Send update to Priya' }));
-  await user.click(screen.getByRole('link', { name: 'Open customer estimate' }));
+  await user.click(screen.getByRole('link', { name: 'Open Priya’s estimate' }));
   await user.click(screen.getAllByRole('link', { name: 'Review & decide' })[0]);
   await user.click(screen.getByRole('button', { name: 'Decline this repair' }));
   await user.click(screen.getByRole('button', { name: 'Decline this repair' }));
@@ -115,7 +117,7 @@ test('a waiting visit with no approved repairs returns to needs update', async (
 
   await user.click(screen.getByRole('link', { name: 'Review update for Priya Shah' }));
   await user.click(screen.getByRole('button', { name: 'Send update to Priya' }));
-  await user.click(screen.getByRole('link', { name: 'Open customer estimate' }));
+  await user.click(screen.getByRole('link', { name: 'Open Priya’s estimate' }));
   await user.click(screen.getByRole('link', { name: 'See decision summary' }));
   await user.click(screen.getByRole('button', { name: 'Confirm decisions' }));
   expect(screen.getByText('Decisions saved')).toBeVisible();

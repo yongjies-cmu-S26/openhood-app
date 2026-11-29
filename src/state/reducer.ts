@@ -1,5 +1,6 @@
 import type { Decision, Decisions, FindingId, Message } from '../data/types';
-import { createChats, markRead, type ChatMessage, type Chats } from './chat';
+import { getAdvisorVisit } from '../data/advisorVisits';
+import { createChats, markRead, messagesForSentUpdate, type ChatMessage, type Chats } from './chat';
 import { confirmDecisions, createWorkflow, currentConfirmation, sendInspectionUpdate, type Camera, type CameraOutage, type LiveSession, type Workflow } from './workflow';
 
 export interface State {
@@ -61,7 +62,9 @@ export function reducer(state: State, action: Action): State {
       return state.seen.includes(action.id) ? state : { ...state, seen: [...state.seen, action.id] };
     case 'send-inspection-update': {
       const workflow = sendInspectionUpdate(state.workflow, action.id, action.at);
-      return workflow === state.workflow ? state : { ...state, workflow };
+      if (workflow === state.workflow) return state;
+      const visit = getAdvisorVisit(action.id)!;
+      return { ...state, workflow, chats: { ...state.chats, [action.id]: [...(state.chats[action.id] ?? []), ...messagesForSentUpdate(visit, action.at, state.chats[action.id])] } };
     }
     case 'confirm-decisions': {
       const workflow = confirmDecisions(state.workflow, state.decisions, action.at);
