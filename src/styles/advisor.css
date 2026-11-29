@@ -139,6 +139,15 @@
   justify-self: stretch;
 }
 
+.advisor .oh-crumbs,
+.advisor .oh-crumbs li {
+  align-items: center;
+}
+
+.advisor .oh-crumbs li {
+  display: inline-flex;
+}
+
 .advisor-decision-summary {
   border-block-start: 1px dashed var(--oh-line-strong);
   padding-block-start: var(--oh-space-2);
