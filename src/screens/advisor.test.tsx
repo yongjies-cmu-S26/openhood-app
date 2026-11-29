@@ -79,6 +79,10 @@ test('confirmed customer decisions move the visit and create a persistent adviso
   expect(notifications.getByText('Approved repairs · Front brake pads')).toBeVisible();
   expect(notifications.getByText('Declined repairs · Rear tire tread')).toBeVisible();
   await user.click(notifications.getByRole('button', { name: 'Mark all as read' }));
+  expect(screen.queryByRole('region', { name: 'Advisor notifications' })).not.toBeInTheDocument();
+  const bell = screen.getByRole('button', { name: 'Notifications (0 unread)' });
+  expect(bell).toHaveAttribute('aria-expanded', 'false');
+  expect(bell).toHaveFocus();
 
   reopened.unmount();
   renderApp('/advisor');

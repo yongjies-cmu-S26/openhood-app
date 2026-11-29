@@ -571,7 +571,15 @@ export default function Advisor({ chat = false }: { chat?: boolean }) {
       <main className="oh-desk__main advisor-main">
         <div id="advisor-notifications" hidden={!notificationsOpen}>
           {notificationsOpen && (
-            <AdvisorNotifications notifications={notifications} onRead={() => dispatch({ type: 'read-advisor-notifications' })} />
+            <AdvisorNotifications
+              notifications={notifications}
+              onRead={() => {
+                dispatch({ type: 'read-advisor-notifications' });
+                setNotificationsOpen(false);
+                // The panel is gone, so return keyboard focus to the bell that opened it.
+                document.querySelector<HTMLButtonElement>('.advisor-bell')?.focus();
+              }}
+            />
           )}
         </div>
         {visit && chat ? (
