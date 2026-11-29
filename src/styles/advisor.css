@@ -1,0 +1,203 @@
+.advisor-top {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 20;
+  padding: max(12px, env(safe-area-inset-top, 0px)) 0 12px;
+}
+
+.advisor-top-inner,
+.advisor-main,
+.advisor-footer-inner {
+  padding-inline: max(var(--oh-space-4), env(safe-area-inset-left, 0px)) max(var(--oh-space-4), env(safe-area-inset-right, 0px));
+}
+
+.advisor-top-inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--oh-space-3);
+  inline-size: 100%;
+  max-inline-size: 1440px;
+  margin-inline: auto;
+}
+
+.advisor-brand,
+.advisor-top-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--oh-space-3);
+}
+
+.advisor-top .oh-logo {
+  color: var(--oh-paper);
+  min-block-size: 44px;
+}
+
+.advisor-top .oh-plain-link {
+  color: var(--oh-blue-on-navy);
+}
+
+.advisor-account {
+  font: 500 13.5px/1.2 var(--oh-font);
+}
+
+.advisor-bell {
+  position: relative;
+  border-color: var(--oh-navy-line);
+  flex-shrink: 0;
+}
+
+.advisor-bell .oh-icon {
+  stroke-width: 1.8;
+}
+
+.advisor-bell .oh-count {
+  position: absolute;
+  inset-block-start: -6px;
+  inset-inline-end: -6px;
+}
+
+.advisor-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--oh-space-4);
+}
+
+.advisor-heading,
+.advisor-lane-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--oh-space-2);
+}
+
+.advisor-board-heading {
+  align-items: end;
+  gap: var(--oh-space-4);
+}
+
+.advisor-sort {
+  display: flex;
+  align-items: center;
+  gap: var(--oh-space-2);
+}
+
+.advisor-lane {
+  display: grid;
+  gap: var(--oh-space-3);
+  min-inline-size: 0;
+  --lane-accent: var(--oh-blue);
+}
+
+.advisor-lane--repair { --lane-accent: var(--oh-teal); }
+.advisor-lane--pickup { --lane-accent: var(--oh-navy); }
+
+.advisor-lane-heading {
+  border-inline-start: 4px solid var(--lane-accent);
+  padding: 5px 0 5px var(--oh-space-2);
+}
+
+.advisor-visit-card {
+  min-inline-size: 0;
+}
+
+.advisor-visit-card .oh-wo__foot {
+  flex-wrap: wrap;
+}
+
+.advisor-visit-card .oh-btn--sm {
+  min-block-size: 44px;
+}
+
+.advisor-findings,
+.advisor-notification-list {
+  display: grid;
+  gap: var(--oh-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.advisor-findings > li,
+.advisor-notification-list > li {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+
+.advisor-findings > li + li,
+.advisor-notification-list > li + li {
+  border-block-start: 1px solid var(--oh-line);
+  padding-block-start: var(--oh-space-2);
+}
+
+.advisor-notification-list .advisor-heading {
+  justify-self: stretch;
+}
+
+.advisor-finding-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--oh-space-2);
+  inline-size: 100%;
+}
+
+.advisor-notifications {
+  max-inline-size: 600px;
+  margin-inline-start: auto;
+}
+
+.advisor-empty {
+  border-block-start: 1px solid var(--oh-line);
+  padding-block-start: var(--oh-space-2);
+}
+
+.advisor-detail-grid,
+.advisor-evidence {
+  display: grid;
+  align-items: start;
+  gap: var(--oh-space-4);
+}
+
+.advisor-evidence figure {
+  display: grid;
+  gap: var(--oh-space-2);
+  margin: 0;
+}
+
+.advisor-footer {
+  border-block-start: 1px solid var(--oh-line);
+  padding-block: var(--oh-space-3) max(var(--oh-space-3), env(safe-area-inset-bottom, 0px));
+}
+
+.advisor-footer-inner {
+  max-inline-size: 1440px;
+  margin-inline: auto;
+}
+
+.advisor + .toast-region {
+  bottom: calc(var(--oh-space-4) + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 600px) {
+  .advisor-evidence { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1024px) {
+  .oh-topbar.advisor-top { padding-inline: 0; }
+
+  .advisor-top-inner,
+  .advisor-main,
+  .advisor-footer-inner { padding-inline: var(--oh-space-5); }
+  .advisor-detail-grid { grid-template-columns: minmax(240px, 1fr) minmax(0, 2.5fr); }
+
+  .advisor + .toast-region {
+    bottom: calc(var(--oh-space-5) + env(safe-area-inset-bottom, 0px));
+    justify-items: end;
+  }
+}
