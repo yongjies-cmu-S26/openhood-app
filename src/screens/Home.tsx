@@ -20,7 +20,7 @@ export default function Home() {
   const { state } = useVisit();
   const stage = visitStage(state.decisions);
   const current = STAGE_INDEX[stage];
-  const counts = statusCounts();
+  const counts = statusCounts(state.decisions);
 
   return (
     <>
@@ -52,8 +52,10 @@ export default function Home() {
           Inspect damage in 3D <Icon name="arrow-up-right" />
         </span>
         <span className="oh-cluster">
-          <StatusChip tone="attention" label={`${counts.attention} needs attention`} />
-          <StatusChip tone="soon" label={`${counts.soon} plan soon`} />
+          {counts.attention > 0 && <StatusChip tone="attention" label={`${counts.attention} needs attention`} />}
+          {counts.soon > 0 && <StatusChip tone="soon" label={`${counts.soon} plan soon`} />}
+          {counts.approved > 0 && <StatusChip tone="ok" label={`${counts.approved} approved`} />}
+          {counts.declined > 0 && <StatusChip tone="info" label={`${counts.declined} declined`} />}
         </span>
       </Link>
 

@@ -32,6 +32,8 @@ test.each(CASES)('%s → total %i, stage %s', (_name, brake, tire, total, stage)
 
 test('finding totals, counts and undecided', () => {
   expect(FINDINGS.map(findingTotal)).toEqual([26000, 23500]);
-  expect(statusCounts()).toEqual({ attention: 1, soon: 1 });
+  expect(statusCounts()).toEqual({ attention: 1, soon: 1, approved: 0, declined: 0 });
+  expect(statusCounts({ 'brake-pads': 'approved' })).toEqual({ attention: 0, soon: 1, approved: 1, declined: 0 });
+  expect(statusCounts({ 'brake-pads': 'approved', 'tire-tread': 'declined' })).toEqual({ attention: 0, soon: 0, approved: 1, declined: 1 });
   expect(undecided(make('approved', undefined)).map((f) => f.id)).toEqual(['tire-tread']);
 });

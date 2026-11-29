@@ -25,9 +25,13 @@ export function visitStage(decisions: Decisions): Stage {
   return FINDINGS.some((f) => decisions[f.id] === 'approved') ? 'repair' : 'pickup';
 }
 
-export function statusCounts(): { attention: number; soon: number } {
+/** Hero-card counts: open findings by urgency, plus how many the customer has approved or declined. */
+export function statusCounts(decisions: Decisions = {}): { attention: number; soon: number; approved: number; declined: number } {
+  const open = undecided(decisions);
   return {
-    attention: FINDINGS.filter((f) => f.status === 'attention').length,
-    soon: FINDINGS.filter((f) => f.status === 'soon').length,
+    attention: open.filter((f) => f.status === 'attention').length,
+    soon: open.filter((f) => f.status === 'soon').length,
+    approved: FINDINGS.filter((f) => decisions[f.id] === 'approved').length,
+    declined: FINDINGS.filter((f) => decisions[f.id] === 'declined').length,
   };
 }

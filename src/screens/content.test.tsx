@@ -39,3 +39,11 @@ test('summary shows the total for all recommended repairs', () => {
   renderApp('/summary');
   expect(screen.getByTestId('summary-total')).toHaveTextContent('$495.00');
 });
+
+test('main page inspection card reflects repair decisions', () => {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ decisions: { 'brake-pads': 'approved', 'tire-tread': 'approved' }, messages: [], seen: [] }));
+  renderApp('/');
+  expect(screen.getByText('2 approved')).toBeInTheDocument();
+  expect(screen.queryByText(/needs attention/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/plan soon/)).not.toBeInTheDocument();
+});
