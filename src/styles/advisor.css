@@ -139,6 +139,11 @@
   justify-self: stretch;
 }
 
+.advisor-decision-summary {
+  border-block-start: 1px dashed var(--oh-line-strong);
+  padding-block-start: var(--oh-space-2);
+}
+
 .advisor-finding-line {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

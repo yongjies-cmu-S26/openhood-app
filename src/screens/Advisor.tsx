@@ -13,7 +13,8 @@ import { FINDINGS } from '../data/findings';
 import { formatMoney } from '../data/money';
 import { VISIT } from '../data/visit';
 import { useVisit } from '../state/VisitContext';
-import type { AdvisorNotification, VisitProgress } from '../state/workflow';
+import { visitDecisionRecord, type AdvisorNotification, type DecisionRecord, type VisitProgress } from '../state/workflow';
+import type { Decision } from '../data/types';
 
 const LATE_WAIT_MINUTES = 40;
 const LAST_ADVISOR_TOAST_KEY = 'openhood.last-advisor-toast';
@@ -26,6 +27,29 @@ function waitingTime(minutes: number) {
 function Timestamp({ at }: { at: number }) {
   const date = new Date(at);
   return <time dateTime={date.toISOString()}>{date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</time>;
+}
+
+/** Finding titles mapped to the customer's decision, for AdvisorFindings. */
+function decisionsByTitle(record: DecisionRecord | null): Partial<Record<string, Decision>> | undefined {
+  if (!record) return undefined;
+  return Object.fromEntries(FINDINGS.filter(({ id }) => record.decisions[id]).map(({ id, title }) => [title, record.decisions[id]]));
+}
+
+function CustomerDecisions({ record, customer }: { record: DecisionRecord; customer: string }) {
+  const approved = FINDINGS.filter(({ id }) => record.decisions[id] === 'approved');
+  const declined = FINDINGS.filter(({ id }) => record.decisions[id] === 'declined');
+  return (
+    <section className="oh-panel stack" aria-label="Customer decisions">
+      <h2 className="oh-h3">Customer decisions</h2>
+      <p className="oh-small">{customer} confirmed at <Timestamp at={record.confirmedAt} />.</p>
+      <p className="oh-small">Approved repairs · {approved.map(({ title }) => title).join(', ') || 'None'}</p>
+      {declined.length > 0 && <p className="oh-small">Declined repairs · {declined.map(({ title }) => title).join(', ')}</p>}
+      <div className="oh-total">
+        <span className="oh-h3">Approved total</span>
+        <span className="oh-price">{formatMoney(record.approvedAmount)}</span>
+      </div>
+    </section>
+  );
 }
 
 function AdvisorNotifications({ notifications, onRead }: { notifications: AdvisorNotification[]; onRead: () => void }) {
@@ -62,7 +86,7 @@ function AdvisorNotifications({ notifications, onRead }: { notifications: Adviso
   );
 }
 
-function VisitCard({ visit, progress, now, primary }: { visit: AdvisorVisit; progress: VisitProgress; now: number; primary: boolean }) {
+function VisitCard({ visit, progress, now, primary, record }: { visit: AdvisorVisit; progress: VisitProgress; now: number; primary: boolean; record: DecisionRecord | null }) {
   const actionLabel = progress.status === 'needs-update' ? 'Review update' : 'View visit';
   const minutes = Math.max(0, Math.floor((now - progress.enteredAt) / 60_000));
   const late = minutes >= LATE_WAIT_MINUTES;
@@ -76,7 +100,12 @@ function VisitCard({ visit, progress, now, primary }: { visit: AdvisorVisit; pro
       <div className="oh-wo__body">
         <h3 className="oh-h3">{visit.customer}</h3>
         <p className="oh-small">{visit.vehicle}</p>
-        <AdvisorFindings findings={visit.findings} status={progress.status} />
+        <AdvisorFindings findings={visit.findings} status={progress.status} decisions={decisionsByTitle(record)} />
+        {record && (
+          <p className="oh-small advisor-decision-summary">
+            {record.approvedAmount > 0 ? formatMoney(record.approvedAmount) + ' approved' : 'No repairs approved'} · confirmed <Timestamp at={record.confirmedAt} />
+          </p>
+        )}
       </div>
       <div className="oh-wo__foot">
         <span className={late ? 'oh-wait oh-wait--late' : 'oh-wait'}>
@@ -107,7 +136,8 @@ function AdvisorBreadcrumbs({ current }: { current: string }) {
 }
 
 function VisitDetails({ visit, progress }: { visit: AdvisorVisit; progress: VisitProgress }) {
-  const { dispatch } = useVisit();
+  const { state, dispatch } = useVisit();
+  const record = visitDecisionRecord(state.workflow, visit.id);
   const links = progress.update?.links ?? inspectionUpdateLinks(visit.id);
   const total = visit.findings.reduce((amount, finding) => amount + finding.cost, 0);
   const maySend = progress.status === 'needs-update';
@@ -148,11 +178,12 @@ function VisitDetails({ visit, progress }: { visit: AdvisorVisit; progress: Visi
               <p className="oh-small">Approval status · {STATUS_LABELS[progress.status]}</p>
             </Notice>
           )}
+          {record && <CustomerDecisions record={record} customer={visit.customer} />}
         </div>
         <div className="stack">
           <section className="oh-panel stack" aria-label="Inspection summary">
             <h2 className="oh-h3">Inspection summary</h2>
-            <AdvisorFindings findings={visit.findings} status={progress.status} showNotes />
+            <AdvisorFindings findings={visit.findings} status={progress.status} showNotes decisions={decisionsByTitle(record)} />
             <div className="oh-total">
               <span className="oh-h3">Estimate total</span>
               <span className="oh-price">{formatMoney(total)}</span>
@@ -275,7 +306,7 @@ export default function Advisor() {
                       <h2 className="oh-h3" id={'lane-' + status}>{STATUS_LABELS[status]}</h2>
                       <span className="oh-tag" aria-label={lane.length + ' visits'}>{lane.length}</span>
                     </div>
-                    {lane.length ? lane.map((entry) => <VisitCard key={entry.id} visit={entry} progress={visits[entry.id]} now={now} primary={entry.id === priorityVisitId} />)
+                    {lane.length ? lane.map((entry) => <VisitCard key={entry.id} visit={entry} progress={visits[entry.id]} now={now} primary={entry.id === priorityVisitId} record={visitDecisionRecord(state.workflow, entry.id)} />)
                       : <p className="oh-small advisor-empty">No visits in this status.</p>}
                   </section>
                 );

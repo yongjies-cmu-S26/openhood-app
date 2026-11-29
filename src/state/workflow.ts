@@ -105,3 +105,8 @@ export function confirmDecisions(workflow: Workflow, decisions: Decisions, confi
     notifications: [{ id: workflow.notifications.length + 1, record, unread: true }, ...workflow.notifications],
   };
 }
+
+/** The customer's confirmed decisions for an advisor visit, or null if none are current. Only the live visit takes decisions. */
+export function visitDecisionRecord(workflow: Workflow, visitId: string): DecisionRecord | null {
+  return visitId === VISIT.ro ? currentConfirmation(workflow) : null;
+}

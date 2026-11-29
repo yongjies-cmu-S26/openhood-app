@@ -59,7 +59,12 @@ test('confirmed customer decisions move the visit and create a persistent adviso
 
   await user.click(screen.getByRole('link', { name: 'My car' }));
   await user.click(screen.getByRole('link', { name: 'Advisor workspace' }));
-  expect(within(screen.getByRole('region', { name: 'Approved – in repair' })).getByText('Priya Shah')).toBeVisible();
+  const repairLane = within(screen.getByRole('region', { name: 'Approved – in repair' }));
+  expect(repairLane.getByText('Priya Shah')).toBeVisible();
+  const priyaCard = within(repairLane.getByRole('heading', { name: 'Priya Shah' }).closest('article')!);
+  expect(priyaCard.getByText('Approved')).toBeVisible();
+  expect(priyaCard.getByText('Declined')).toBeVisible();
+  expect(priyaCard.getByText(/\$260\.00 approved · confirmed/)).toBeVisible();
   const toastText = 'Priya Shah approved front brake pads · $260.00';
   expect(screen.getByText(toastText)).toBeVisible();
   app.unmount();
@@ -77,6 +82,16 @@ test('confirmed customer decisions move the visit and create a persistent adviso
   renderApp('/advisor');
   await user.click(screen.getByRole('button', { name: 'Notifications (0 unread)' }));
   expect(screen.getByText(/Approved \$260\.00/)).toBeVisible();
+
+  await user.click(screen.getByRole('link', { name: 'View visit for Priya Shah' }));
+  const decided = within(screen.getByRole('region', { name: 'Customer decisions' }));
+  expect(decided.getByText(/Priya Shah confirmed at/)).toBeVisible();
+  expect(decided.getByText('Approved repairs · Front brake pads')).toBeVisible();
+  expect(decided.getByText('Declined repairs · Rear tire tread')).toBeVisible();
+  expect(decided.getByText('$260.00')).toBeVisible();
+  const summary = within(screen.getByRole('region', { name: 'Inspection summary' }));
+  expect(summary.getByText('Approved')).toBeVisible();
+  expect(summary.getByText('Declined')).toBeVisible();
 });
 
 test('a waiting visit with no approved repairs returns to needs update', async () => {
@@ -91,7 +106,9 @@ test('a waiting visit with no approved repairs returns to needs update', async (
   await user.click(screen.getByRole('link', { name: 'My car' }));
   await user.click(screen.getByRole('link', { name: 'Advisor workspace' }));
 
-  expect(within(screen.getByRole('region', { name: 'Needs update' })).getByText('Priya Shah')).toBeVisible();
+  const needsUpdate = within(screen.getByRole('region', { name: 'Needs update' }));
+  expect(needsUpdate.getByText('Priya Shah')).toBeVisible();
+  expect(needsUpdate.getByText(/No repairs approved · confirmed/)).toBeVisible();
   await user.click(screen.getByRole('button', { name: 'Notifications (1 unread)' }));
   expect(screen.getByText('Approved repairs · None')).toBeVisible();
   expect(screen.getByText(/Approved \$0\.00/)).toBeVisible();
