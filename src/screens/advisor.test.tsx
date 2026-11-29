@@ -71,7 +71,7 @@ test('confirmed customer decisions move the visit and create a persistent adviso
 
   const reopened = renderApp('/advisor');
   expect(screen.queryByText(toastText)).not.toBeInTheDocument();
-  await user.click(screen.getByRole('button', { name: 'Notifications (1 unread)' }));
+  await user.click(screen.getByRole('button', { name: 'Notifications (3 unread)' }));
   const notifications = within(screen.getByRole('region', { name: 'Advisor notifications' }));
   expect(notifications.getByText(/Approved \$260\.00/)).toBeVisible();
   expect(notifications.getByText('Approved repairs · Front brake pads')).toBeVisible();
@@ -109,7 +109,7 @@ test('a waiting visit with no approved repairs returns to needs update', async (
   const needsUpdate = within(screen.getByRole('region', { name: 'Needs update' }));
   expect(needsUpdate.getByText('Priya Shah')).toBeVisible();
   expect(needsUpdate.getByText(/No repairs approved · confirmed/)).toBeVisible();
-  await user.click(screen.getByRole('button', { name: 'Notifications (1 unread)' }));
+  await user.click(screen.getByRole('button', { name: 'Notifications (3 unread)' }));
   expect(screen.getByText('Approved repairs · None')).toBeVisible();
   expect(screen.getByText(/Approved \$0\.00/)).toBeVisible();
 
@@ -121,5 +121,5 @@ test('a waiting visit with no approved repairs returns to needs update', async (
   expect(screen.getByText('Decisions saved')).toBeVisible();
   await user.click(screen.getByRole('link', { name: 'My car' }));
   await user.click(screen.getByRole('link', { name: 'Advisor workspace' }));
-  expect(screen.getByRole('button', { name: 'Notifications (2 unread)' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Notifications (4 unread)' })).toBeVisible();
 });

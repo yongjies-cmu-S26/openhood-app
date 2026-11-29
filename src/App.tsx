@@ -32,6 +32,7 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="advisor/:visitId?" element={<Advisor />} />
+      <Route path="advisor/:visitId/chat" element={<Advisor chat />} />
       <Route path="update/:visitId" element={<UpdatePreview />} />
       <Route element={<AppShell />}>
         {/* ROUTES: each later task adds its <Route> lines directly above the catch-all */}

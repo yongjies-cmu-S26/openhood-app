@@ -148,6 +148,30 @@
   display: inline-flex;
 }
 
+.advisor-new-message {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 32px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--oh-blue-tint);
+  color: var(--oh-blue-text);
+  font: 600 13px/1 var(--oh-font);
+  text-decoration: none;
+  justify-self: start;
+}
+
+.advisor-new-message:hover { text-decoration: underline; }
+
+.advisor-heading > .oh-btn--dark .oh-count { margin-inline-start: 4px; }
+
+.advisor-chat .chat-log { min-block-size: 240px; }
+.advisor-chat .oh-bubble { max-inline-size: min(560px, 84%); display: grid; gap: 4px; }
+.advisor-chat-link { color: var(--oh-blue-text); font-weight: 600; justify-self: start; }
+.oh-bubble--me .advisor-chat-link { color: var(--oh-blue-on-navy); }
+.advisor-chat-sent { display: inline-flex; align-items: center; gap: 4px; justify-self: end; font: 400 11px/1 var(--oh-font-mono); color: var(--oh-muted-on-navy); }
+
 .advisor-decision-summary {
   border-block-start: 1px dashed var(--oh-line-strong);
   padding-block-start: var(--oh-space-2);

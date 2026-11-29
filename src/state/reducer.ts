@@ -1,4 +1,5 @@
 import type { Decision, Decisions, FindingId, Message } from '../data/types';
+import { createChats, markRead, type ChatMessage, type Chats } from './chat';
 import { confirmDecisions, createWorkflow, currentConfirmation, sendInspectionUpdate, type Camera, type CameraOutage, type LiveSession, type Workflow } from './workflow';
 
 export interface State {
@@ -7,6 +8,8 @@ export interface State {
   seen: FindingId[];
   workflow: Workflow;
   live: LiveSession;
+  /** advisor ↔ customer text threads, keyed by visit (repair order) id */
+  chats: Chats;
 }
 
 export type Action =
@@ -16,6 +19,8 @@ export type Action =
   | { type: 'send-inspection-update'; id: string; at: number }
   | { type: 'confirm-decisions'; at: number }
   | { type: 'read-advisor-notifications' }
+  | { type: 'send-advisor-message'; visitId: string; message: ChatMessage }
+  | { type: 'read-customer-messages'; visitId: string }
   | { type: 'select-camera'; camera: Camera }
   | { type: 'record-camera-outage'; outage: CameraOutage }
   | { type: 'reset'; at?: number };
@@ -38,6 +43,7 @@ export const initialState: State = {
   seen: [],
   workflow: createWorkflow(Date.now()),
   live: { camera: 'overview', outages: [] },
+  chats: createChats(Date.now()),
 };
 
 export function reducer(state: State, action: Action): State {
@@ -68,12 +74,20 @@ export function reducer(state: State, action: Action): State {
           ...state.workflow,
           notifications: state.workflow.notifications.map((notification) => ({ ...notification, unread: false })),
         },
+        chats: Object.fromEntries(Object.entries(state.chats).map(([id, messages]) => [id, markRead(messages)])),
       };
+    case 'send-advisor-message':
+      return { ...state, chats: { ...state.chats, [action.visitId]: [...(state.chats[action.visitId] ?? []), action.message] } };
+    case 'read-customer-messages': {
+      const messages = state.chats[action.visitId];
+      if (!messages || !messages.some((message) => message.from === 'customer' && !message.read)) return state;
+      return { ...state, chats: { ...state.chats, [action.visitId]: markRead(messages) } };
+    }
     case 'select-camera':
       return { ...state, live: { ...state.live, camera: action.camera } };
     case 'record-camera-outage':
       return { ...state, live: { ...state.live, outages: [...state.live.outages, action.outage] } };
     case 'reset':
-      return action.at === undefined ? initialState : { ...initialState, workflow: createWorkflow(action.at) };
+      return action.at === undefined ? initialState : { ...initialState, workflow: createWorkflow(action.at), chats: createChats(action.at) };
   }
 }

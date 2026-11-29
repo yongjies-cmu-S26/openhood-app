@@ -92,6 +92,7 @@ p.oh-small, p.oh-body { margin: 0; }
 @keyframes blink { 50% { opacity: 0; } }
 .composer { display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 12px; background: var(--oh-paper); border: 1px solid var(--oh-line-strong); border-radius: var(--oh-radius); }
 .composer:focus-within { border-color: var(--oh-blue); box-shadow: 0 0 0 3px rgba(63, 136, 197, .3); }
+.composer input:focus-visible { box-shadow: none; } /* the composer's own ring shows focus */
 .composer input { flex: 1; min-width: 0; border: 0; outline: none; background: none; font: 400 15px/1.4 var(--oh-font); color: var(--oh-ink); }
 .composer .oh-btn--icon { flex-shrink: 0; }
 .composer--recording { border-color: var(--oh-blue); }

@@ -1,4 +1,5 @@
 import { ADVISOR_VISITS, inspectionUpdateLinks, VISIT_STATUSES } from '../data/advisorVisits';
+import type { Chats } from './chat';
 import { initialState, type State } from './reducer';
 import { CAMERAS, type DecisionRecord, type LiveSession, type Workflow } from './workflow';
 
@@ -60,6 +61,17 @@ function isLiveSession(value: unknown): value is LiveSession {
       isObject(entry) && typeof entry.bay === 'string' && CAMERAS.some((camera) => camera === entry.camera) && isTimestamp(entry.at));
 }
 
+function isChats(value: unknown): value is Chats {
+  return isObject(value) && ADVISOR_VISITS.every((visit) => {
+    const messages = value[visit.id];
+    return Array.isArray(messages) && messages.every((message) => isObject(message)
+      && typeof message.id === 'string' && (message.from === 'customer' || message.from === 'advisor')
+      && typeof message.text === 'string' && isTimestamp(message.at)
+      && (message.read === undefined || typeof message.read === 'boolean')
+      && (message.link === undefined || message.link === 'inspection' || message.link === 'estimate'));
+  });
+}
+
 export function loadState(storage: Storage | null = safeStorage(), fallback = initialState): State {
   if (!storage) return fallback;
   try {
@@ -76,6 +88,7 @@ export function loadState(storage: Storage | null = safeStorage(), fallback = in
       seen: parsed.seen,
       workflow: isWorkflow(parsed.workflow) ? parsed.workflow : initialState.workflow,
       live: isLiveSession(parsed.live) ? parsed.live : initialState.live,
+      chats: isChats(parsed.chats) ? parsed.chats : initialState.chats,
     };
   } catch {
     return fallback;
