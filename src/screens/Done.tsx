@@ -102,7 +102,7 @@ export default function Done() {
             </ol>
           </section>
           {anyApproved ? (
-            <Button to="/live" block>Watch the bay live</Button>
+            <Button to="/live" block>Watch repair live</Button>
           ) : (
             <Button variant="secondary" to="/" block>Back to My car</Button>
           )}

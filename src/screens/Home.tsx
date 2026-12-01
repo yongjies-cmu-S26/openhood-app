@@ -12,7 +12,7 @@ const STAGE_TITLE = { review: 'Waiting for your review', repair: 'Repair in prog
 
 const ROWS: { to: string; icon: IconName; title: string; sub: string }[] = [
   { to: '/ask', icon: 'chat', title: 'Ask your technician', sub: 'Plain-language answers by text or voice.' },
-  { to: '/live', icon: 'video', title: 'Watch the bay live', sub: 'Switch camera angles during repair.' },
+  { to: '/live', icon: 'video', title: 'Watch repair live', sub: `Live camera view of your car in ${VISIT.bay}.` },
   { to: '/review', icon: 'clipboard', title: 'Review & approve repairs', sub: 'Evidence, urgency and cost for each item.' },
   { to: '/wait/brake-pads', icon: 'clock', title: 'Can this repair wait?', sub: 'Compare timing, risk and estimated cost.' },
 ];

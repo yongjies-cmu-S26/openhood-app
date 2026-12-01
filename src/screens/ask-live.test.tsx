@@ -21,14 +21,28 @@ test('typed question is sent and the box clears', async () => {
   const box = screen.getByRole('textbox', { name: 'Your question' });
   await userEvent.type(box, 'Is it safe to drive?{Enter}');
   expect(screen.getByText('Is it safe to drive?')).toBeInTheDocument();
+  expect(screen.getAllByText(/· Sent$/).length).toBeGreaterThan(0);
   expect(box).toHaveValue('');
+});
+
+test('sending an empty question shows an inline error and clears when typing', async () => {
+  renderApp('/ask');
+  const box = screen.getByRole('textbox', { name: 'Your question' });
+  await userEvent.click(screen.getByRole('button', { name: 'Send question' }));
+  expect(screen.getByRole('alert')).toHaveTextContent('Type a question or record a voice note before sending.');
+  expect(box).toHaveAttribute('aria-invalid', 'true');
+  expect(box).toHaveFocus();
+
+  await userEvent.type(box, 'H');
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(box).not.toHaveAttribute('aria-invalid');
 });
 
 test('live view switches camera and reflects confirmed decisions', async () => {
   localStorage.setItem(STORAGE_KEY, JSON.stringify({ decisions: { 'brake-pads': 'approved', 'tire-tread': 'declined' }, messages: [], seen: [] }));
   renderApp('/done');
   await userEvent.click(screen.getByRole('button', { name: 'Confirm decisions' }));
-  await userEvent.click(screen.getByRole('link', { name: 'Watch the bay live' }));
+  await userEvent.click(screen.getByRole('link', { name: 'Watch repair live' }));
   expect(screen.getByText('Repair in progress')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Switch to front-wheel camera' }));
   expect(screen.getByText('Camera 2 · Front-wheel camera')).toBeInTheDocument();

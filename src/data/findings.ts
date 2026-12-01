@@ -28,9 +28,9 @@ export const FINDINGS: Finding[] = [
       { label: 'Tax', amount: 2000 },
     ],
     timing: [
-      { key: 'now', label: 'Now', risk: 'Replacing pads now protects the brake disc (rotor) from further wear.', costText: 'Now · $260', tone: 'ok' },
-      { key: '3m', label: '3 months', risk: 'Pads keep wearing and braking response drops.', costText: 'Est. $260–$330', tone: 'soon' },
-      { key: '6m', label: '6 months', risk: 'Metal can reach the rotor, and the rotor may need replacing.', costText: 'Est. $310–$520', tone: 'attention' },
+      { key: 'now', label: 'Now', risk: 'Replacing pads now protects the brake disc (rotor) from further wear.', costText: 'Now · $260.00', tone: 'ok' },
+      { key: '3m', label: '3 months', risk: 'Pads keep wearing and braking response drops.', costText: 'Est. $260.00–$330.00', tone: 'soon' },
+      { key: '6m', label: '6 months', risk: 'Metal can reach the rotor, and the rotor may need replacing.', costText: 'Est. $310.00–$520.00', tone: 'attention' },
     ],
   },
   {
@@ -60,9 +60,9 @@ export const FINDINGS: Finding[] = [
       { label: 'Tax', amount: 1500 },
     ],
     timing: [
-      { key: 'now', label: 'Now', risk: 'Lowest risk. Full grip in wet weather.', costText: 'Now · $235', tone: 'ok' },
-      { key: '3m', label: '3 months', risk: 'Grip in rain drops as the tread wears.', costText: 'Est. $235', tone: 'soon' },
-      { key: '6m', label: '6 months', risk: 'Tread reaches the legal limit. Replace before winter.', costText: 'Est. $235–$260', tone: 'attention' },
+      { key: 'now', label: 'Now', risk: 'Lowest risk. Full grip in wet weather.', costText: 'Now · $235.00', tone: 'ok' },
+      { key: '3m', label: '3 months', risk: 'Grip in rain drops as the tread wears.', costText: 'Est. $235.00', tone: 'soon' },
+      { key: '6m', label: '6 months', risk: 'Tread reaches the legal limit. Replace before winter.', costText: 'Est. $235.00–$260.00', tone: 'attention' },
     ],
   },
 ];

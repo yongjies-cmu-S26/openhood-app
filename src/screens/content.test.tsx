@@ -28,9 +28,11 @@ test('evidence and help pages render', () => {
   expect(screen.getByRole('heading', { name: 'Evidence · Rear tire tread' })).toBeInTheDocument();
 });
 
-test('help term and reset demo', async () => {
+test('help term, FAQ and reset demo', async () => {
   localStorage.setItem(STORAGE_KEY, JSON.stringify({ decisions: { 'brake-pads': 'approved' }, messages: [], seen: [] }));
   renderApp('/help');
+  expect(screen.getByRole('heading', { name: 'Common questions' })).toBeVisible();
+  expect(screen.getByRole('heading', { name: 'What if I declined a repair by mistake?' })).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: 'Reset demo' }));
   expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).decisions).toEqual({});
 });

@@ -8,7 +8,7 @@ export function ChatBubble({ message }: { message: Message }) {
   return (
     <div className={`oh-bubble ${mine ? 'oh-bubble--me' : 'oh-bubble--them'}`}>
       <span className="oh-bubble__who">
-        {who} · {message.at}
+        {who} · {message.at}{mine ? ' · Sent' : ''}
       </span>
       {message.kind === 'voice' ? (
         <>

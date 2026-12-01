@@ -7,7 +7,7 @@ test('picking 6 months shows the matching risk and cost', async () => {
   expect(screen.getByRole('radio', { name: 'Now' })).toHaveAttribute('aria-checked', 'true');
   await userEvent.click(screen.getByRole('radio', { name: '6 months' }));
   expect(screen.getByText('Metal can reach the rotor, and the rotor may need replacing.')).toBeInTheDocument();
-  expect(screen.getByText('Est. $310–$520')).toBeInTheDocument();
+  expect(screen.getByText('Est. $310.00–$520.00')).toBeInTheDocument();
 });
 
 test('arrow keys move the selection', async () => {

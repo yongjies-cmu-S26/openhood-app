@@ -50,6 +50,27 @@ export default function Help() {
           </Link>
         ))}
       </nav>
+      <h2 className="oh-h3 section-title">Common questions</h2>
+      <section className="oh-panel stack" aria-label="Common questions">
+        <div className="stack">
+          <h3 className="oh-h3">What if I declined a repair by mistake?</h3>
+          <p className="oh-small">
+            Before you confirm your decisions, open <strong>Review repairs</strong> and select <strong>Change decision</strong>. After confirming, message your technician or ask your service advisor to update your estimate.
+          </p>
+        </div>
+        <div className="stack">
+          <h3 className="oh-h3">When do I pay?</h3>
+          <p className="oh-small">
+            You pay at pickup. Approving repairs authorizes the shop to start work; nothing is charged online.
+          </p>
+        </div>
+        <div className="stack">
+          <h3 className="oh-h3">How do I reach the shop?</h3>
+          <p className="oh-small">
+            Use <Link to="/ask" style={{ color: 'var(--oh-blue-text)' }}>Ask your technician</Link> for questions about your inspection, or speak with your service advisor at the front desk.
+          </p>
+        </div>
+      </section>
       <h2 className="oh-h3 section-title">About this demo</h2>
       {!storageOk && (
         <Notice tone="warn" title="Decisions aren’t saved on this device">
