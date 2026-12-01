@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { BackLink } from '../components/BackLink';
 import { ChatBubble } from '../components/ChatBubble';
 import { Icon } from '../components/Icon';
@@ -15,8 +15,11 @@ const newId = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? c
 export default function Ask() {
   const { state, dispatch } = useVisit();
   const [draft, setDraft] = useState('');
+  const [draftError, setDraftError] = useState<string | null>(null);
   const [typing, setTyping] = useState(false);
   const [micNote, setMicNote] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const errorId = useId();
   const timers = useRef<number[]>([]);
   const voice = useVoiceRecorder(
     ({ audioUrl, durationSec }) => {
@@ -50,12 +53,18 @@ export default function Ask() {
   function ask(text: string) {
     const clean = text.trim();
     if (!clean) return;
+    setDraftError(null);
     dispatch({ type: 'addMessage', message: { id: newId(), from: 'customer', kind: 'text', text: clean, at: nowLabel() } });
     scheduleReply(clean);
   }
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
+    if (!draft.trim()) {
+      setDraftError('Type a question or record a voice note before sending.');
+      inputRef.current?.focus();
+      return;
+    }
     ask(draft);
     setDraft('');
   }
@@ -66,6 +75,7 @@ export default function Ask() {
   }
 
   async function startRecording() {
+    setDraftError(null);
     setMicNote(null);
     const result = await voice.start();
     if (result === 'unsupported') {
@@ -106,8 +116,19 @@ export default function Ask() {
       {voice.recordingSec !== null ? (
         <RecordingBar sec={voice.recordingSec} onCancel={() => voice.stop(false)} onSend={() => voice.stop(true)} sendLabel="Send voice question" />
       ) : (
-        <form className="composer" onSubmit={onSubmit}>
-          <input aria-label="Your question" placeholder="Type your question…" value={draft} onChange={(e) => setDraft(e.target.value)} />
+        <form className="composer" onSubmit={onSubmit} noValidate>
+          <input
+            ref={inputRef}
+            aria-label="Your question"
+            aria-invalid={draftError ? 'true' : undefined}
+            aria-describedby={draftError ? errorId : undefined}
+            placeholder="Type your question…"
+            value={draft}
+            onChange={(e) => {
+              setDraft(e.target.value);
+              if (draftError) setDraftError(null);
+            }}
+          />
           <button type="button" className="oh-btn oh-btn--secondary oh-btn--icon" aria-label="Record a voice question" onClick={startRecording}>
             <Icon name="mic" size={18} />
           </button>
@@ -115,6 +136,12 @@ export default function Ask() {
             <Icon name="send" size={18} />
           </button>
         </form>
+      )}
+      {draftError && (
+        <p id={errorId} className="oh-field__error" role="alert">
+          <Icon name="alert" size={16} />
+          {draftError}
+        </p>
       )}
       {micNote && <p className="oh-small" role="alert">{micNote}</p>}
     </>

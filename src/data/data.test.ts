@@ -1,4 +1,4 @@
-import { sumLines, formatMoney, formatWhole } from './money';
+import { sumLines, formatMoney } from './money';
 import { FINDINGS, getFinding } from './findings';
 import { getTerm, GLOSSARY } from './glossary';
 import { replyFor, SUGGESTED, GENERIC_REPLY } from './techReplies';
@@ -7,8 +7,7 @@ test('money helpers', () => {
   expect(sumLines([{ label: 'a', amount: 14000 }, { label: 'b', amount: 12000 }])).toBe(26000);
   expect(formatMoney(26000)).toBe('$260.00');
   expect(formatMoney(123456)).toBe('$1,234.56');
-  expect(formatWhole(26000)).toBe('$260');
-  expect(formatWhole(26050)).toBe('$260.50');
+  expect(formatMoney(26050)).toBe('$260.50');
 });
 
 test('findings match the spec totals', () => {

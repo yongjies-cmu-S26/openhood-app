@@ -3,15 +3,26 @@ import userEvent from '@testing-library/user-event';
 import { renderApp } from '../test/renderApp';
 import { STORAGE_KEY } from '../state/storage';
 
-test('approve brakes, decline tire → summary shows $260.00 approved', async () => {
+test('approve brakes, decline tire → summary shows $260.00 approved, updates title and moves focus', async () => {
   renderApp('/review/brake-pads');
-  await userEvent.click(screen.getByRole('button', { name: 'Approve repair · $260' }));
+  expect(document.title).toBe('Review this repair: Front brake pads · OpenHood');
+  expect(screen.getByRole('link', { name: 'Can this repair wait?' })).toHaveAttribute('href', '/wait/brake-pads');
+
+  await userEvent.click(screen.getByRole('button', { name: 'Approve repair · $260.00' }));
   const sheet = screen.getByRole('dialog', { name: 'Approve front brake pads?' });
-  await userEvent.click(within(sheet).getByRole('button', { name: 'Approve · $260' }));
-  // next undecided item opens
+  await userEvent.click(within(sheet).getByRole('button', { name: 'Approve · $260.00' }));
+
+  // next undecided item opens with updated title and focus on h1
   expect(screen.getByRole('heading', { name: 'Rear tire tread' })).toBeInTheDocument();
+  expect(document.title).toBe('Review this repair: Rear tire tread · OpenHood');
+  expect(screen.getByRole('heading', { level: 1, name: 'Review this repair' })).toHaveFocus();
+
   await userEvent.click(screen.getByRole('button', { name: 'Decline this repair' }));
+  const declineSheet = screen.getByRole('dialog', { name: 'Decline rear tire tread?' });
+  await userEvent.click(within(declineSheet).getByRole('button', { name: 'Decline repair' }));
+
   expect(screen.getByRole('heading', { name: 'Review your decisions' })).toBeInTheDocument();
+  expect(document.title).toBe('Decision summary · OpenHood');
   await userEvent.click(screen.getByRole('button', { name: 'Confirm decisions' }));
   expect(screen.getByText('Repair approved')).toBeInTheDocument();
   expect(screen.getByTestId('approved-total')).toHaveTextContent('$260.00');
@@ -21,10 +32,23 @@ test('approve brakes, decline tire → summary shows $260.00 approved', async ()
 test('declining both shows the nothing-approved summary', async () => {
   renderApp('/review/brake-pads');
   await userEvent.click(screen.getByRole('button', { name: 'Decline this repair' }));
+  await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Decline repair' }));
   await userEvent.click(screen.getByRole('button', { name: 'Decline this repair' }));
+  await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Decline repair' }));
   await userEvent.click(screen.getByRole('button', { name: 'Confirm decisions' }));
   expect(screen.getByText('Decisions saved')).toBeInTheDocument();
   expect(screen.getByText('No repairs approved. Your car will be ready for pickup.')).toBeInTheDocument();
+});
+
+test('bulk approve on review approves all recommended items and opens summary', async () => {
+  renderApp('/review');
+  expect(screen.getByRole('link', { name: 'Can front brake pads wait?' })).toHaveAttribute('href', '/wait/brake-pads');
+  await userEvent.click(screen.getByRole('button', { name: 'Approve all recommended · $495.00' }));
+  const sheet = screen.getByRole('dialog', { name: 'Approve all recommended repairs?' });
+  await userEvent.click(within(sheet).getByRole('button', { name: 'Approve · $495.00' }));
+
+  expect(screen.getByRole('heading', { name: 'Review your decisions' })).toBeVisible();
+  expect(screen.getByTestId('approved-total')).toHaveTextContent('$495.00');
 });
 
 test('done with no decisions shows the empty state', () => {
@@ -59,7 +83,9 @@ test('the final choice waits for the storage lock before opening the summary', a
     await act(async () => { renderApp('/review/tire-tread'); });
     hold = new Promise<void>((resolve) => { release = resolve; });
     await userEvent.click(screen.getByRole('button', { name: 'Decline this repair' }));
-    expect(screen.getByRole('button', { name: 'Decline this repair' })).toBeDisabled();
+    const dialog = screen.getByRole('dialog', { name: 'Decline rear tire tread?' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Decline repair' }));
+    expect(within(dialog).getByRole('button', { name: 'Decline repair' })).toBeDisabled();
     expect(screen.queryByRole('heading', { name: 'Review your decisions' })).not.toBeInTheDocument();
 
     await act(async () => { release?.(); });
@@ -91,8 +117,8 @@ test('confirmed choices are read-only on the summary and review routes', async (
 
 test('decisions persist across a reload and can be changed', async () => {
   const first = renderApp('/review/brake-pads');
-  await userEvent.click(screen.getByRole('button', { name: 'Approve repair · $260' }));
-  await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Approve · $260' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Approve repair · $260.00' }));
+  await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Approve · $260.00' }));
   first.unmount();
   expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).decisions).toEqual({ 'brake-pads': 'approved' });
 
@@ -102,9 +128,13 @@ test('decisions persist across a reload and can be changed', async () => {
   expect(screen.getByTestId('approved-total')).toHaveTextContent('$0.00');
 });
 
-test('closing the sheet with Go back records nothing', async () => {
+test('closing approve or decline sheet with Go back records nothing', async () => {
   renderApp('/review/brake-pads');
-  await userEvent.click(screen.getByRole('button', { name: 'Approve repair · $260' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Approve repair · $260.00' }));
+  await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Go back' }));
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole('button', { name: 'Decline this repair' }));
   await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Go back' }));
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   expect(localStorage.getItem(STORAGE_KEY)).toContain('"decisions":{}');

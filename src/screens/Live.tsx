@@ -61,9 +61,9 @@ export default function Live() {
       <BackLink to="/" label="Main page" />
       <div className="page-head">
         <div className="oh-label">Customer</div>
-        <h1 className="oh-h1">A window into the bay</h1>
+        <h1 className="oh-h1">Watch repair live</h1>
         <p className="oh-small">
-          {VISIT.vehicle} · {VISIT.bay}
+          {VISIT.vehicle} · Live shop camera ({VISIT.bay})
         </p>
       </div>
       <section className="feed" aria-label="Sample live view">

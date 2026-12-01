@@ -9,7 +9,7 @@ import { Notice } from '../components/Notice';
 import { FindingStatusChip } from '../components/StatusChip';
 import { useToast } from '../components/Toast';
 import { FINDINGS, getFinding } from '../data/findings';
-import { formatWhole } from '../data/money';
+import { formatMoney } from '../data/money';
 import type { Decision } from '../data/types';
 import { VISIT } from '../data/visit';
 import { findingTotal } from '../state/selectors';
@@ -22,7 +22,7 @@ export default function ReviewItem() {
   const { state, dispatch } = useVisit();
   const navigate = useNavigate();
   const toast = useToast();
-  const [sheetOpen, setSheetOpen] = useState(false);
+  const [sheetMode, setSheetMode] = useState<'approve' | 'decline' | null>(null);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'error'>('idle');
   const pending = useRef<AbortController | null>(null);
   useEffect(() => () => pending.current?.abort(), [finding?.id]);
@@ -41,7 +41,7 @@ export default function ReviewItem() {
     const next = await dispatch({ type: 'decide', id: finding.id, decision: choice });
     pending.current = null;
     setSaveStatus(next || request.signal.aborted ? 'idle' : 'error');
-    setSheetOpen(false);
+    setSheetMode(null);
     if (!next || request.signal.aborted) return;
     if (currentConfirmation(next.workflow)) {
       navigate('/done');
@@ -67,9 +67,14 @@ export default function ReviewItem() {
         <FindingStatusChip status={finding.status} />
         <EvidenceDiagram id={finding.id} />
         <p className="oh-small">{finding.summary}</p>
-        <Button variant="secondary" small to={`/findings/${finding.id}/evidence`}>
-          Enlarge evidence
-        </Button>
+        <div className="oh-cluster">
+          <Button variant="secondary" small to={`/findings/${finding.id}/evidence`}>
+            Enlarge evidence
+          </Button>
+          <Button variant="text" to={`/wait/${finding.id}`}>
+            Can this repair wait?
+          </Button>
+        </div>
         <CostLines lines={finding.costLines} />
       </article>
       {saveStatus === 'error' && <Notice tone="error" title="Could not save your choice">Select your choice again to retry.</Notice>}
@@ -82,28 +87,42 @@ export default function ReviewItem() {
         </>
       ) : (
         <>
-          <Button block disabled={saving} onClick={() => setSheetOpen(true)}>
-            Approve repair · {formatWhole(total)}
+          <Button block disabled={saving} onClick={() => setSheetMode('approve')}>
+            Approve repair · {formatMoney(total)}
           </Button>
-          <Button variant="secondary" block disabled={saving} onClick={() => decide('declined')}>
+          <Button variant="secondary" block disabled={saving} onClick={() => setSheetMode('decline')}>
             Decline this repair
           </Button>
         </>
       )}
       <p className="oh-caption">Sample estimate · No work is authorized in this demo</p>
       <ConfirmSheet
-        open={sheetOpen && !receipt}
+        open={sheetMode === 'approve' && !receipt}
         title={`Approve ${finding.title.toLowerCase()}?`}
         eyebrow={`${VISIT.ro} · Item ${finding.number} of ${FINDINGS.length}`}
-        confirmLabel={`Approve · ${formatWhole(total)}`}
+        confirmLabel={`Approve · ${formatMoney(total)}`}
         confirmDisabled={saving}
         onConfirm={() => decide('approved')}
-        onClose={() => setSheetOpen(false)}
+        onClose={() => setSheetMode(null)}
       >
         <p className="oh-small" style={{ color: 'var(--oh-ink)' }}>
           {VISIT.technician.name} starts in {VISIT.bay} after you confirm all your choices. You pay at pickup.
         </p>
         <CostLines lines={finding.costLines} />
+      </ConfirmSheet>
+      <ConfirmSheet
+        open={sheetMode === 'decline' && !receipt}
+        title={`Decline ${finding.title.toLowerCase()}?`}
+        eyebrow={`${VISIT.ro} · Item ${finding.number} of ${FINDINGS.length}`}
+        confirmLabel="Decline repair"
+        confirmVariant="dark"
+        confirmDisabled={saving}
+        onConfirm={() => decide('declined')}
+        onClose={() => setSheetMode(null)}
+      >
+        <p className="oh-small" style={{ color: 'var(--oh-ink)' }}>
+          This repair won’t be done during this visit. You can still change your choice before you confirm all decisions.
+        </p>
       </ConfirmSheet>
     </>
   );
