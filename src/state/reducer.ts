@@ -15,7 +15,7 @@ export interface State {
 
 export type Action =
   | { type: 'decide'; id: FindingId; decision: Decision | null }
-  | { type: 'decideMany'; decisions: Decisions }
+  | { type: 'approveUndecided'; ids: FindingId[] }
   | { type: 'addMessage'; message: Message }
   | { type: 'markSeen'; id: FindingId }
   | { type: 'send-inspection-update'; id: string; at: number }
@@ -57,9 +57,13 @@ export function reducer(state: State, action: Action): State {
       else decisions[action.id] = action.decision;
       return { ...state, decisions };
     }
-    case 'decideMany': {
+    case 'approveUndecided': {
       if (currentConfirmation(state.workflow)) return state;
-      return { ...state, decisions: { ...state.decisions, ...action.decisions } };
+      const decisions = { ...state.decisions };
+      for (const id of action.ids) {
+        if (!decisions[id]) decisions[id] = 'approved';
+      }
+      return { ...state, decisions };
     }
     case 'addMessage':
       return { ...state, messages: [...state.messages, action.message] };

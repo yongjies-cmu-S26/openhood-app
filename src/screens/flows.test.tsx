@@ -51,6 +51,35 @@ test('bulk approve on review approves all recommended items and opens summary', 
   expect(screen.getByTestId('approved-total')).toHaveTextContent('$495.00');
 });
 
+test('bulk approval preserves a decline saved after the dialog opened', async () => {
+  renderApp('/review');
+  await userEvent.click(screen.getByRole('button', { name: 'Approve all recommended · $495.00' }));
+  const sheet = screen.getByRole('dialog', { name: 'Approve all recommended repairs?' });
+  // Simulate the other tab writing before this tab receives its storage event.
+  const stored = JSON.parse(localStorage.getItem(STORAGE_KEY)!);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...stored, decisions: { 'brake-pads': 'declined' } }));
+  await userEvent.click(within(sheet).getByRole('button', { name: 'Approve · $495.00' }));
+
+  expect(screen.getByTestId('approved-total')).toHaveTextContent('$235.00');
+  expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).decisions).toEqual({
+    'brake-pads': 'declined',
+    'tire-tread': 'approved',
+  });
+});
+
+test('route titles follow the router’s case, slash and parameter handling', () => {
+  renderApp('/REVIEW/%62rake-pads/');
+  expect(screen.getByRole('heading', { name: 'Front brake pads' })).toBeVisible();
+  expect(document.title).toBe('Review this repair: Front brake pads · OpenHood');
+});
+
+test('navigation to the advisor workspace updates the title and focuses its heading', async () => {
+  renderApp('/');
+  await userEvent.click(screen.getByRole('link', { name: 'Advisor workspace' }));
+  expect(document.title).toBe('Advisor dashboard · OpenHood');
+  expect(screen.getByRole('heading', { level: 1, name: 'Advisor dashboard' })).toHaveFocus();
+});
+
 test('done with no decisions shows the empty state', () => {
   renderApp('/done');
   expect(screen.getByRole('heading', { name: 'You haven’t decided yet' })).toBeInTheDocument();

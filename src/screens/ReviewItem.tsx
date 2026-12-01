@@ -60,7 +60,7 @@ export default function ReviewItem() {
           {VISIT.ro} · Item {finding.number} of {FINDINGS.length}
         </div>
         <h1 className="oh-h1">Review this repair</h1>
-        <p className="oh-small">{receipt ? 'Your decision was sent to the service advisor.' : 'Choose for this repair, then confirm all your choices to authorize the work.'}</p>
+        <p className="oh-small">{receipt ? 'Your decision was shared with the service advisor in this demo.' : 'Choose for this repair, then review and confirm all your choices.'}</p>
       </div>
       <article className={`oh-finding${finding.status === 'soon' ? ' oh-finding--amber' : ''}`}>
         <h2 className="oh-h2">{finding.title}</h2>

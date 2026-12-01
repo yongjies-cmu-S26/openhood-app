@@ -63,7 +63,7 @@ export default function Live() {
         <div className="oh-label">Customer</div>
         <h1 className="oh-h1">Watch repair live</h1>
         <p className="oh-small">
-          {VISIT.vehicle} · Live shop camera ({VISIT.bay})
+          {VISIT.vehicle} · Simulated shop camera ({VISIT.bay})
         </p>
       </div>
       <section className="feed" aria-label="Sample live view">

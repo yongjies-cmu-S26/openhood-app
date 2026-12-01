@@ -61,7 +61,7 @@ export default function Help() {
         <div className="stack">
           <h3 className="oh-h3">When do I pay?</h3>
           <p className="oh-small">
-            You pay at pickup. Approving repairs authorizes the shop to start work; nothing is charged online.
+            In this sample visit, payment would be due at pickup. Approving saves a draft choice. Select <strong>Confirm decisions</strong> on the summary to record your choices in the demo.
           </p>
         </div>
         <div className="stack">

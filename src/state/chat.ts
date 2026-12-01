@@ -1,5 +1,5 @@
 import { ADVISOR_VISITS, type AdvisorVisit } from '../data/advisorVisits';
-import { formatWhole } from '../data/money';
+import { formatMoney } from '../data/money';
 import { VISIT } from '../data/visit';
 
 /** One message in the advisor's text thread with a customer (sent by SMS or email). */
@@ -24,6 +24,15 @@ export interface ChatMessage {
 export type Chats = Record<string, ChatMessage[]>;
 
 const MIN = 60_000;
+
+export function suggestedAdvisorReply(last: ChatMessage | undefined): string {
+  if (last?.from !== 'customer' || !last.suggestedReply) return '';
+  // Older demo sessions stored the generated estimate suggestion with a whole-dollar price.
+  return last.suggestedReply.replace(
+    /^(Of course\. You can review the \$[\d,]+)( estimate in your inspection link before deciding\.)$/,
+    '$1.00$2',
+  );
+}
 
 function joinTitles(titles: string[]): string {
   return titles.length <= 1 ? titles.join('') : titles.slice(0, -1).join(', ') + ' and ' + titles[titles.length - 1];
@@ -52,7 +61,7 @@ export function messagesForSentUpdate(visit: AdvisorVisit, sentAt: number, exist
     messages.push({
       id: 'r-' + visit.id + '-' + sentAt, from: 'customer', at: sentAt + 1000, read: false,
       text: 'Thanks, Alex. Could you send me the estimate before I decide?',
-      suggestedReply: `Of course. You can review the ${formatWhole(total)} estimate in your inspection link before deciding.`,
+      suggestedReply: `Of course. You can review the ${formatMoney(total)} estimate in your inspection link before deciding.`,
     });
   }
   return messages;

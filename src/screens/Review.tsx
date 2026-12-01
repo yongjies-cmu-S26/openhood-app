@@ -4,10 +4,8 @@ import { BackLink } from '../components/BackLink';
 import { Button } from '../components/Button';
 import { ConfirmSheet } from '../components/ConfirmSheet';
 import { DecisionChip, FindingStatusChip } from '../components/StatusChip';
-import { useToast } from '../components/Toast';
 import { FINDINGS } from '../data/findings';
 import { formatMoney } from '../data/money';
-import type { Decisions } from '../data/types';
 import { VISIT } from '../data/visit';
 import { approvedTotal, findingTotal, undecided } from '../state/selectors';
 import { useVisit } from '../state/VisitContext';
@@ -16,7 +14,6 @@ import { currentConfirmation } from '../state/workflow';
 export default function Review() {
   const { state, dispatch } = useVisit();
   const navigate = useNavigate();
-  const toast = useToast();
   const [bulkOpen, setBulkOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const receipt = currentConfirmation(state.workflow);
@@ -28,12 +25,10 @@ export default function Review() {
   async function approveAllRemaining() {
     if (saving || remaining === 0) return;
     setSaving(true);
-    const updates = Object.fromEntries(openFindings.map((f) => [f.id, 'approved'])) as Decisions;
-    const next = await dispatch({ type: 'decideMany', decisions: updates });
+    const next = await dispatch({ type: 'approveUndecided', ids: openFindings.map((finding) => finding.id) });
     setSaving(false);
     setBulkOpen(false);
     if (!next) return;
-    toast(remaining === FINDINGS.length ? 'All recommended repairs approved' : `${remaining} remaining repair approved`);
     navigate('/done');
   }
 
@@ -43,7 +38,7 @@ export default function Review() {
       <div className="page-head">
         <div className="oh-label">Customer</div>
         <h1 className="oh-h1">Review repairs</h1>
-        <p className="oh-small">{receipt ? 'Your choices were sent to the service advisor.' : 'Choose for each item, then confirm all your choices to authorize the work. You pay at pickup.'}</p>
+        <p className="oh-small">{receipt ? 'Your choices were shared with the service advisor in this demo.' : 'Choose for each item, then review and confirm your choices. This is a sample estimate.'}</p>
       </div>
       {FINDINGS.map((f) => {
         const decision = decisions[f.id];
@@ -105,7 +100,7 @@ export default function Review() {
         onClose={() => setBulkOpen(false)}
       >
         <p className="oh-small" style={{ color: 'var(--oh-ink)' }}>
-          {VISIT.technician.name} starts in {VISIT.bay} after you confirm all your choices on the next screen. You pay at pickup.
+          Review and confirm your choices on the next screen. This demo records your decisions for a sample visit.
         </p>
         <div className="oh-lines">
           {openFindings.map((f) => (
