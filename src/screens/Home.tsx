@@ -1,8 +1,11 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { Button } from '../components/Button';
+import { Notice } from '../components/Notice';
 import { Icon, type IconName } from '../components/Icon';
 import { StatusChip } from '../components/StatusChip';
+import { formatMoney } from '../data/money';
 import { VISIT } from '../data/visit';
-import { statusCounts, visitStage } from '../state/selectors';
+import { allDecided, approvedTotal, statusCounts, visitStage } from '../state/selectors';
 import { useVisit } from '../state/VisitContext';
 import { currentConfirmation } from '../state/workflow';
 
@@ -18,7 +21,10 @@ const ROWS: { to: string; icon: IconName; title: string; sub: string }[] = [
 ];
 
 export default function Home() {
-  const { state } = useVisit();
+  const { state, dispatch } = useVisit();
+  const navigate = useNavigate();
+  const receipt = currentConfirmation(state.workflow);
+  const unsent = !receipt && allDecided(state.decisions);
   const stage = visitStage(currentConfirmation(state.workflow)?.decisions ?? {});
   const current = STAGE_INDEX[stage];
   const counts = statusCounts(state.decisions);
@@ -33,7 +39,7 @@ export default function Home() {
 
       <section className="oh-panel stack" aria-label="Visit progress">
         <div className="stage-head">
-          <span className="oh-h3">{STAGE_TITLE[stage]}</span>
+          <span className="oh-h3">{unsent ? 'Ready to confirm your choices' : STAGE_TITLE[stage]}</span>
           <span className="oh-caption">
             {current + 1} of {STAGES.length}
           </span>
@@ -46,6 +52,27 @@ export default function Home() {
           ))}
         </ol>
       </section>
+
+      {unsent && (
+        <section className="oh-panel stack home-unsent" aria-label="Choices not sent">
+          <Notice tone="warn" title="You haven’t sent your choices yet">
+            You chose for every repair ({counts.approved} approved, {counts.declined} declined · {formatMoney(approvedTotal(state.decisions))}).
+            {' '}{VISIT.advisor} at the shop won’t see them until you confirm.
+          </Notice>
+          <Button
+            block
+            onClick={async () => {
+              await dispatch({ type: 'confirm-decisions', at: Date.now() });
+              navigate('/done');
+            }}
+          >
+            Confirm decisions
+          </Button>
+          <Button variant="text" to="/done">
+            Review your choices first
+          </Button>
+        </section>
+      )}
 
       <Link className="oh-hero" to="/inspect">
         <span className="oh-label">Multi-point inspection</span>

@@ -1,7 +1,8 @@
 import type { Decision, Decisions, FindingId, Message } from '../data/types';
 import { getAdvisorVisit } from '../data/advisorVisits';
+import { VISIT } from '../data/visit';
 import { createChats, markRead, messagesForSentUpdate, type ChatMessage, type Chats } from './chat';
-import { confirmDecisions, createWorkflow, currentConfirmation, sendInspectionUpdate, type Camera, type CameraOutage, type LiveSession, type Workflow } from './workflow';
+import { confirmDecisions, createWorkflow, currentConfirmation, reopenDecisions, sendInspectionUpdate, type Camera, type CameraOutage, type LiveSession, type Workflow } from './workflow';
 
 export interface State {
   decisions: Decisions;
@@ -20,6 +21,7 @@ export type Action =
   | { type: 'markSeen'; id: FindingId }
   | { type: 'send-inspection-update'; id: string; at: number }
   | { type: 'confirm-decisions'; at: number }
+  | { type: 'reopen-decisions'; at: number }
   | { type: 'read-advisor-notifications' }
   | { type: 'send-advisor-message'; visitId: string; message: ChatMessage }
   | { type: 'read-customer-messages'; visitId: string }
@@ -78,6 +80,17 @@ export function reducer(state: State, action: Action): State {
     case 'confirm-decisions': {
       const workflow = confirmDecisions(state.workflow, state.decisions, action.at);
       return workflow === state.workflow ? state : { ...state, workflow };
+    }
+    case 'reopen-decisions': {
+      const workflow = reopenDecisions(state.workflow, action.at);
+      if (workflow === state.workflow) return state;
+      // The shop hears about it the same way as any customer message: in the advisor's chat, unread.
+      const message: ChatMessage = {
+        id: 'reopen-' + action.at, from: 'customer', at: action.at, read: false,
+        text: 'I’d like to change my repair decisions. Please hold the approved work until I confirm again.',
+      };
+      const chat = state.chats[VISIT.ro] ?? [];
+      return { ...state, workflow, chats: { ...state.chats, [VISIT.ro]: [...chat, message] } };
     }
     case 'read-advisor-notifications':
       return {

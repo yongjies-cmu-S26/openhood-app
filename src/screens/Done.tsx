@@ -1,5 +1,7 @@
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '../components/Button';
+import { ConfirmSheet } from '../components/ConfirmSheet';
 import { Notice } from '../components/Notice';
 import { FINDINGS } from '../data/findings';
 import { formatMoney } from '../data/money';
@@ -10,6 +12,8 @@ import { currentConfirmation } from '../state/workflow';
 
 export default function Done() {
   const { state, dispatch } = useVisit();
+  const navigate = useNavigate();
+  const [reopenOpen, setReopenOpen] = useState(false);
   const receipt = currentConfirmation(state.workflow);
   const decisions = receipt?.decisions ?? state.decisions;
   const approved = FINDINGS.filter((f) => decisions[f.id] === 'approved');
@@ -110,7 +114,26 @@ export default function Done() {
       ) : open.length === 0 && (
         <Button block onClick={() => dispatch({ type: 'confirm-decisions', at: Date.now() })}>Confirm decisions</Button>
       )}
-      {!receipt && <Button variant="text" to="/review">Change decisions</Button>}
+      {receipt
+        ? <Button variant="text" onClick={() => setReopenOpen(true)}>Change decisions</Button>
+        : <Button variant="text" to="/review">Change decisions</Button>}
+      <ConfirmSheet
+        open={reopenOpen && !!receipt}
+        title="Change your decisions?"
+        eyebrow={`${VISIT.ro} · Confirmed decisions`}
+        confirmLabel="Change decisions"
+        confirmVariant="dark"
+        onConfirm={async () => {
+          setReopenOpen(false);
+          await dispatch({ type: 'reopen-decisions', at: Date.now() });
+          navigate('/review');
+        }}
+        onClose={() => setReopenOpen(false)}
+      >
+        <p className="oh-small" style={{ color: 'var(--oh-ink)' }}>
+          Your choices open again so you can change them. {VISIT.technician.name} holds the approved work until you confirm again, and {VISIT.advisor} at the shop gets a message.
+        </p>
+      </ConfirmSheet>
     </>
   );
 }

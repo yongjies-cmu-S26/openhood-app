@@ -56,7 +56,7 @@ test('confirmed customer decisions move the visit and create a persistent adviso
   await user.click(screen.getByRole('button', { name: 'Approve repair · $260.00' }));
   await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Approve · $260.00' }));
   await user.click(screen.getByRole('button', { name: 'Decline this repair' }));
-  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Decline repair' }));
+  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Decline (repair|anyway)$/ }));
   await user.click(screen.getByRole('button', { name: 'Confirm decisions' }));
   expect(screen.getByText(/Confirmed ·/)).toBeVisible();
 
@@ -108,9 +108,9 @@ test('a waiting visit with no approved repairs returns to needs update', async (
   await user.click(screen.getByRole('link', { name: 'Open Priya’s estimate' }));
   await user.click(screen.getAllByRole('link', { name: 'Review & decide' })[0]);
   await user.click(screen.getByRole('button', { name: 'Decline this repair' }));
-  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Decline repair' }));
+  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Decline (repair|anyway)$/ }));
   await user.click(screen.getByRole('button', { name: 'Decline this repair' }));
-  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Decline repair' }));
+  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Decline (repair|anyway)$/ }));
   await user.click(screen.getByRole('button', { name: 'Confirm decisions' }));
   await user.click(screen.getByRole('link', { name: 'My car' }));
   await user.click(screen.getByRole('link', { name: 'Advisor workspace' }));

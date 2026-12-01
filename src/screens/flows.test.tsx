@@ -19,7 +19,7 @@ test('approve brakes, decline tire → summary shows $260.00 approved, updates t
 
   await userEvent.click(screen.getByRole('button', { name: 'Decline this repair' }));
   const declineSheet = screen.getByRole('dialog', { name: 'Decline rear tire tread?' });
-  await userEvent.click(within(declineSheet).getByRole('button', { name: 'Decline repair' }));
+  await userEvent.click(within(declineSheet).getByRole('button', { name: /^Decline (repair|anyway)$/ }));
 
   expect(screen.getByRole('heading', { name: 'Review your decisions' })).toBeInTheDocument();
   expect(document.title).toBe('Decision summary · OpenHood');
@@ -32,9 +32,9 @@ test('approve brakes, decline tire → summary shows $260.00 approved, updates t
 test('declining both shows the nothing-approved summary', async () => {
   renderApp('/review/brake-pads');
   await userEvent.click(screen.getByRole('button', { name: 'Decline this repair' }));
-  await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Decline repair' }));
+  await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Decline (repair|anyway)$/ }));
   await userEvent.click(screen.getByRole('button', { name: 'Decline this repair' }));
-  await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Decline repair' }));
+  await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Decline (repair|anyway)$/ }));
   await userEvent.click(screen.getByRole('button', { name: 'Confirm decisions' }));
   expect(screen.getByText('Decisions saved')).toBeInTheDocument();
   expect(screen.getByText('No repairs approved. Your car will be ready for pickup.')).toBeInTheDocument();
@@ -113,8 +113,8 @@ test('the final choice waits for the storage lock before opening the summary', a
     hold = new Promise<void>((resolve) => { release = resolve; });
     await userEvent.click(screen.getByRole('button', { name: 'Decline this repair' }));
     const dialog = screen.getByRole('dialog', { name: 'Decline rear tire tread?' });
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Decline repair' }));
-    expect(within(dialog).getByRole('button', { name: 'Decline repair' })).toBeDisabled();
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Decline (repair|anyway)$/ }));
+    expect(within(dialog).getByRole('button', { name: /^Decline (repair|anyway)$/ })).toBeDisabled();
     expect(screen.queryByRole('heading', { name: 'Review your decisions' })).not.toBeInTheDocument();
 
     await act(async () => { release?.(); });

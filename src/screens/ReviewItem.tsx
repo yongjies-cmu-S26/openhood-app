@@ -114,12 +114,17 @@ export default function ReviewItem() {
         open={sheetMode === 'decline' && !receipt}
         title={`Decline ${finding.title.toLowerCase()}?`}
         eyebrow={`${VISIT.ro} · Item ${finding.number} of ${FINDINGS.length}`}
-        confirmLabel="Decline repair"
+        confirmLabel={finding.status === 'attention' ? 'Decline anyway' : 'Decline repair'}
         confirmVariant="dark"
         confirmDisabled={saving}
         onConfirm={() => decide('declined')}
         onClose={() => setSheetMode(null)}
       >
+        {finding.status === 'attention' && (
+          <Notice tone="warn" title="This repair needs attention">
+            {finding.measurement}. If you wait: {finding.timing.find((t) => t.key === '6m')?.risk ?? finding.impact}
+          </Notice>
+        )}
         <p className="oh-small" style={{ color: 'var(--oh-ink)' }}>
           This repair won’t be done during this visit. You can still change your choice before you confirm all decisions.
         </p>

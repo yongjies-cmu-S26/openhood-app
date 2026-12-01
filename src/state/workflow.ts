@@ -110,3 +110,14 @@ export function confirmDecisions(workflow: Workflow, decisions: Decisions, confi
 export function visitDecisionRecord(workflow: Workflow, visitId: string): DecisionRecord | null {
   return visitId === VISIT.ro ? currentConfirmation(workflow) : null;
 }
+
+/**
+ * The customer reopens confirmed decisions (heuristic evaluation: "after I confirmed, I couldn't change anything").
+ * The visit goes back to "Waiting for approval", so the old confirmation stops counting and the advisor's
+ * board shows it waiting again; confirming again records a new decision and notifies the advisor.
+ */
+export function reopenDecisions(workflow: Workflow, at: number): Workflow {
+  if (!currentConfirmation(workflow)) return workflow;
+  const progress = workflow.visits[VISIT.ro];
+  return { ...workflow, visits: { ...workflow.visits, [VISIT.ro]: { ...progress, status: 'waiting', enteredAt: at } } };
+}
