@@ -13,7 +13,7 @@ import { FINDINGS } from '../data/findings';
 import { formatMoney } from '../data/money';
 import { VISIT } from '../data/visit';
 import { useVisit } from '../state/VisitContext';
-import { unreadCount, updateMessageText, type ChatMessage } from '../state/chat';
+import { suggestedAdvisorReply, unreadCount, updateMessageText, type ChatMessage } from '../state/chat';
 import { RecordingBar } from '../components/RecordingBar';
 import { VoiceNote } from '../components/VoiceNote';
 import { useVoiceRecorder } from '../hooks/useVoiceRecorder';
@@ -305,7 +305,7 @@ function VisitChat({ visit, progress }: { visit: AdvisorVisit; progress: VisitPr
   const messages = state.chats[visit.id] ?? [];
   const last = messages[messages.length - 1];
   // Start from the customer's suggested reply when their message is the latest one (frame 16b).
-  const [draft, setDraft] = useState(last?.from === 'customer' ? last.suggestedReply ?? '' : '');
+  const [draft, setDraft] = useState(() => suggestedAdvisorReply(last));
   const [micNote, setMicNote] = useState<string | null>(null);
   const voice = useVoiceRecorder(
     ({ audioUrl, durationSec }) => {

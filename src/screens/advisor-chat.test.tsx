@@ -30,10 +30,10 @@ test('the sent update starts Priya’s conversation, and her reply comes with a 
   expect(log.getByText(/Hi Priya, your inspection is ready\. The front brake pads need attention, and the rear tire tread should be planned soon\./)).toBeVisible();
   expect(log.getByText('Thanks, Alex. Could you send me the estimate before I decide?')).toBeVisible();
   const box = screen.getByRole('textbox', { name: 'Message to Priya' });
-  expect(box).toHaveValue('Of course. You can review the $495 estimate in your inspection link before deciding.');
+  expect(box).toHaveValue('Of course. You can review the $495.00 estimate in your inspection link before deciding.');
 
   await user.click(screen.getByRole('button', { name: 'Send message' }));
-  expect(log.getByText('Of course. You can review the $495 estimate in your inspection link before deciding.')).toBeVisible();
+  expect(log.getByText('Of course. You can review the $495.00 estimate in your inspection link before deciding.')).toBeVisible();
   expect(box).toHaveValue('');
   expect(screen.getByRole('button', { name: 'Send message' })).toBeDisabled();
   await user.click(screen.getByRole('button', { name: 'Send estimate link' }));
