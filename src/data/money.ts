@@ -7,7 +7,3 @@ export function sumLines(lines: CostLine[]): number {
 export function formatMoney(cents: number): string {
   return '$' + (cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
-
-export function formatWhole(cents: number): string {
-  return cents % 100 === 0 ? '$' + (cents / 100).toLocaleString('en-US') : formatMoney(cents);
-}

@@ -32,7 +32,7 @@
 
 .advisor-top .oh-logo {
   color: var(--oh-paper);
-  min-block-size: 44px;
+  min-block-size: var(--oh-target-min); min-inline-size: var(--oh-target-min);
 }
 
 .advisor-top .oh-plain-link {
@@ -109,10 +109,6 @@
   flex-wrap: wrap;
 }
 
-.advisor-visit-card .oh-btn--sm {
-  min-block-size: 44px;
-}
-
 .advisor-findings,
 .advisor-notification-list {
   display: grid;
@@ -152,7 +148,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-block-size: 32px;
+  min-inline-size: var(--oh-target-min); min-block-size: var(--oh-target-min);
   padding: 4px 10px;
   border-radius: 999px;
   background: var(--oh-blue-tint);
@@ -204,7 +200,7 @@
 .advisor-message-links { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 10px; margin: 0; font-size: 12.5px; }
 .advisor-message-links dt { color: var(--oh-blue-text); font-weight: 600; }
 .advisor-message-links dd { margin: 0; min-inline-size: 0; }
-.advisor-message-links dd a { min-block-size: 32px; overflow-wrap: anywhere; }
+.advisor-message-links dd a { min-inline-size: var(--oh-target-min); min-block-size: var(--oh-target-min); overflow-wrap: anywhere; }
 
 .advisor-chat-day { justify-self: center; align-self: center; margin: 0; }
 
