@@ -2,6 +2,8 @@
 
 AI was used to design, build, test and deploy the frontend-only MVP of the OpenHood customer phone app (repo: https://github.com/yongjies-cmu-S26/openhood-app, live: https://yongjies-cmu-s26.github.io/openhood-app/).
 
+**Scope of this record:** the initial customer MVP, built in one Claude Code chat on Nov 23–24, 2026 (commits `f2316a9` to `b30421d`). Later work by other team members (advisor workspace, interactive 3D model, voice recording, heuristic-evaluation fixes, and Copilot pull request #1) was done outside this chat and is not covered here.
+
 ## A. Tools Used
 
 | Tool | What it was used for |
