@@ -45,3 +45,22 @@ Run `npm test` to run the tests. Use `npm run build` to generate the static site
 
 - [Design spec](docs/superpowers/specs/2026-11-23-openhood-customer-mvp-design.md)
 - [Implementation plan](docs/superpowers/plans/2026-11-23-openhood-customer-mvp.md)
+- [AI prompts and chat history](docs/ai-usage.md)
+
+## AI usage
+
+AI was used to design, build, test and deploy the initial customer MVP.
+
+- **Tool:** Claude Code (Anthropic), model Claude Opus 5.5, with the Superpowers workflow skills (brainstorming → spec → test-first plan → build → merge). The AI read the Figma prototype through the Figma connector and checked the app in Claude Code's built-in browser.
+- **Full prompts and chat history:** [docs/ai-usage.md](docs/ai-usage.md). It has every prompt as typed, the AI's full responses, the multiple-choice answers given, and the instructions the AI worked under. It was compiled from Claude Code's exported transcript.
+- **What it covers:** the initial customer MVP, built in one Claude Code chat on Nov 23–24, 2026 (commits `f2316a9` to `b30421d`). Later work by other team members (advisor workspace, interactive 3D model, voice recording, heuristic-evaluation fixes, and Copilot pull request #1) was done outside that chat and is not covered by this history.
+
+### Which parts of the AI output were used, revised or ignored
+
+| | What |
+|---|---|
+| **Used** | The scope and architecture the AI recommended (customer app first; React + Vite + TypeScript; illustrated SVG car; React Router with a context + reducer store). The [design spec](docs/superpowers/specs/2026-11-23-openhood-customer-mvp-design.md) and [implementation plan](docs/superpowers/plans/2026-11-23-openhood-customer-mvp.md), approved without changes. The original app code and its 45 tests in `src/`, since extended by the team. The GitHub Pages deploy workflow. |
+| **Revised** | The AI fixed three mistakes in its own plan before building (a `tsconfig` type entry, a chat test selector, a fake-timer setup). Running the code turned up more fixes: Node 25's built-in `localStorage` breaking tests, TypeScript target raised to ES2022, stretched status labels, an overflowing notification, and a Node-version flag that broke CI on Node 20. |
+| **Our decisions on its options** | Built in the main chat instead of with subagents; merged into `main` instead of opening a pull request; made the repo public for GitHub Pages; removed the unused `yongjies.me` custom domain from the account's Pages settings. |
+| **Ignored / left out of the initial MVP** | The advisor-desk screens and SMS notification, plus a real 3D model, live camera, audio recording and real messaging (replaced by labeled samples). The team later added the advisor workspace, a 3D model and voice recording outside this chat. |
+| **Needs human review** | The tire cost split (parts $160, labor $60, tax $15) and the "can it wait?" cost ranges were made up by the AI to match the Figma totals. They are labeled as illustrative in the app. |
