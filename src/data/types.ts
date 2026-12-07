@@ -65,6 +65,8 @@ export interface GlossaryEntry {
 
 export interface Message {
   id: string;
+  /** Older saved messages belong to the original front-brake conversation. */
+  findingId?: FindingId;
   from: 'customer' | 'technician';
   kind: 'text' | 'voice';
   text: string;

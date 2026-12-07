@@ -4,6 +4,7 @@ import { renderApp } from '../test/renderApp';
 
 test('picking 6 months shows the matching risk and cost', async () => {
   renderApp('/wait/brake-pads');
+  expect(screen.getByRole('heading', { name: 'Compare repair timing' })).toBeVisible();
   expect(screen.getByRole('radio', { name: 'Now' })).toHaveAttribute('aria-checked', 'true');
   await userEvent.click(screen.getByRole('radio', { name: '6 months' }));
   expect(screen.getByText('Metal can reach the rotor, and the rotor may need replacing.')).toBeInTheDocument();

@@ -16,6 +16,28 @@ test('a suggested question gets a scripted technician voice reply', async () => 
   expect(screen.getByText(/Pads are replaced in pairs/)).toBeInTheDocument();
 });
 
+test('the tire timing page opens a separate, saved conversation about the tire', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  const app = renderApp('/wait/tire-tread');
+
+  await user.click(screen.getByRole('link', { name: 'Ask your technician' }));
+  expect(screen.getByRole('heading', { name: 'Rear tire tread' })).toBeVisible();
+  expect(screen.queryByText(/question about the front pads/)).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'What does it cost?' }));
+  await act(async () => { vi.advanceTimersByTime(1300); });
+  expect(screen.getByText(/rear right tire replacement is \$235\.00/i)).toBeVisible();
+
+  app.unmount();
+  const defaultChat = renderApp('/ask');
+  expect(screen.getByText(/question about the front pads/)).toBeVisible();
+  expect(screen.queryByText(/rear right tire replacement is \$235\.00/i)).not.toBeInTheDocument();
+
+  defaultChat.unmount();
+  renderApp('/ask?finding=tire-tread');
+  expect(screen.getByText(/rear right tire replacement is \$235\.00/i)).toBeVisible();
+});
+
 test('typed question is sent and the box clears', async () => {
   renderApp('/ask');
   const box = screen.getByRole('textbox', { name: 'Your question' });

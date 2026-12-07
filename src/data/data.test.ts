@@ -1,7 +1,7 @@
 import { sumLines, formatMoney } from './money';
 import { FINDINGS, getFinding } from './findings';
 import { getTerm, GLOSSARY } from './glossary';
-import { replyFor, SUGGESTED, GENERIC_REPLY } from './techReplies';
+import { replyFor, suggestedQuestions, GENERIC_REPLY } from './techReplies';
 
 test('money helpers', () => {
   expect(sumLines([{ label: 'a', amount: 14000 }, { label: 'b', amount: 12000 }])).toBe(26000);
@@ -24,6 +24,8 @@ test('findings match the spec totals', () => {
 test('glossary and replies', () => {
   expect(GLOSSARY).toHaveLength(3);
   expect(getTerm('nope')).toBeUndefined();
-  for (const q of SUGGESTED) expect(replyFor(q).durationSec).toBeGreaterThan(0);
-  expect(replyFor('anything else')).toBe(GENERIC_REPLY);
+  for (const { id } of FINDINGS) {
+    for (const question of suggestedQuestions(id)) expect(replyFor(id, question).durationSec).toBeGreaterThan(0);
+    expect(replyFor(id, 'anything else')).toBe(GENERIC_REPLY);
+  }
 });

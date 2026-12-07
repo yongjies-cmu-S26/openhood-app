@@ -35,7 +35,7 @@ export default function Wait() {
         <p className="oh-small">{finding.recommendation}</p>
       </section>
       <section className="oh-panel stack">
-        <h2 className="oh-h3">Drag or tap to compare timing</h2>
+        <h2 className="oh-h3">Compare repair timing</h2>
         <TimingPicker options={finding.timing} value={key} onChange={setKey} label="Repair timing" />
       </section>
       <section className="oh-panel stack" aria-live="polite">
@@ -49,7 +49,7 @@ export default function Wait() {
       <Button to={`/review/${finding.id}`} block>
         Review repair and cost
       </Button>
-      <Button variant="secondary" to="/ask" block>
+      <Button variant="secondary" to={`/ask?finding=${finding.id}`} block>
         Ask your technician
       </Button>
       <Button variant="text" to={`/wait/${other.id}`}>
